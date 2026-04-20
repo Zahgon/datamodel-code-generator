@@ -63,15 +63,7 @@ class Constraints(_Constraints):
     @model_validator(mode="before")  # ty: ignore
     def validate_min_max_items(cls, values: Any) -> dict[str, Any]:  # noqa: N805
         """Validate and convert minItems/maxItems to minLength/maxLength."""
-        if not isinstance(values, dict):  # pragma: no cover
-            return values
-        min_items = values.pop("minItems", None)
-        if min_items is not None:
-            values["minLength"] = min_items
-        max_items = values.pop("maxItems", None)
-        if max_items is not None:
-            values["maxLength"] = max_items
-        return values
+        pass
 
 
 class DataModelField(DataModelFieldV1):
@@ -129,80 +121,29 @@ class DataModelField(DataModelFieldV1):
     @field_validator("extras")
     def validate_extras(cls, values: Any) -> dict[str, Any]:  # noqa: N805
         """Validate and convert example to examples list."""
-        if not isinstance(values, dict):  # pragma: no cover
-            return values
-        if "examples" in values:
-            return values
-
-        if "example" in values:
-            values["examples"] = [values.pop("example")]
-        return values
+        pass
 
     def process_const(self) -> None:
         """Process const field constraint using literal type."""
         self._process_const_as_literal()
 
     def _process_data_in_str(self, data: dict[str, Any]) -> None:
-        if self.const:
-            # const is removed in pydantic 2.0
-            data.pop("const")
-
-        # unique_items is not supported in pydantic 2.0
-        data.pop("unique_items", None)
-
-        if self.use_frozen_field and self.read_only:
-            data["frozen"] = True
-
-        if "union_mode" in data:
-            if self.data_type.is_union:
-                data["union_mode"] = data.pop("union_mode").value
-            else:
-                data.pop("union_mode")
-
-        # Handle multiple aliases using AliasChoices (Pydantic v2 feature)
-        if self.validation_aliases:
-            # Remove single alias if present (validation_aliases takes precedence)
-            data.pop("alias", None)
-            # Format as AliasChoices(...) - use _RawRepr to prevent double-quoting
-            aliases_repr = ", ".join(repr(a) for a in self.validation_aliases)
-            data["validation_alias"] = _RawRepr(f"AliasChoices({aliases_repr})")
-
-        if self.use_serialization_alias and "alias" in data:
-            data["serialization_alias"] = data.pop("alias")
-
-        # **extra is not supported in pydantic 2.0
-        json_schema_extra = {k: v for k, v in data.items() if k not in self._DEFAULT_FIELD_KEYS}
-        if json_schema_extra:
-            data["json_schema_extra"] = json_schema_extra
-            for key in json_schema_extra:
-                data.pop(key)
+        pass
 
     def _process_annotated_field_arguments(  # noqa: PLR6301
         self,
         field_arguments: list[str],
     ) -> list[str]:
-        return field_arguments
+        pass
 
     def _has_discriminator_in_data_type(self) -> bool:
         """Check if any nested DataType has a discriminator."""
-        return any(dt.discriminator for dt in self.data_type.all_data_types)
+        pass
 
     @property
     def imports(self) -> tuple[Import, ...]:
         """Get all required imports including AliasChoices and Field for discriminator."""
-        base_imports = super().imports
-        extra_imports: list[Import] = []
-        if self.is_class_var:
-            extra_imports.append(IMPORT_CLASSVAR)
-        if self.validation_aliases:
-            from datamodel_code_generator.model.pydantic_v2.imports import IMPORT_ALIAS_CHOICES  # noqa: PLC0415
-
-            extra_imports.append(IMPORT_ALIAS_CHOICES)
-        if self._has_discriminator_in_data_type():
-            extra_imports.append(IMPORT_FIELD)
-        if extra_imports:
-            return chain_as_tuple(base_imports, tuple(extra_imports))
-        return base_imports
+        pass
 
 
 class ConfigAttribute(NamedTuple):
@@ -312,27 +253,7 @@ class BaseModel(BaseModelBase):
         self._process_validators()
 
     def _get_config_extra(self) -> Literal["'allow'", "'forbid'", "'ignore'"] | None:
-        additional_properties = self.extra_template_data.get("additionalProperties")
-        unevaluated_properties = self.extra_template_data.get("unevaluatedProperties")
-        allow_extra_fields = self.extra_template_data.get("allow_extra_fields")
-        extra_fields = self.extra_template_data.get("extra_fields")
-
-        config_extra = None
-        if allow_extra_fields or extra_fields == "allow":
-            config_extra = "'allow'"
-        elif extra_fields == "forbid":
-            config_extra = "'forbid'"
-        elif extra_fields == "ignore":
-            config_extra = "'ignore'"
-        elif additional_properties is True:
-            config_extra = "'allow'"
-        elif additional_properties is False:
-            config_extra = "'forbid'"
-        elif unevaluated_properties is True:
-            config_extra = "'allow'"
-        elif unevaluated_properties is False:
-            config_extra = "'forbid'"
-        return config_extra
+        pass
 
     def _get_config_attributes(self) -> list[ConfigAttribute]:
         """Get config attributes based on target Pydantic version.
@@ -340,71 +261,15 @@ class BaseModel(BaseModelBase):
         If target_pydantic_version is V2_11, use validate_by_name.
         Otherwise (V2 or not specified), use populate_by_name for compatibility.
         """
-        from datamodel_code_generator import TargetPydanticVersion  # noqa: PLC0415
-
-        target_version = self.extra_template_data.get("target_pydantic_version")
-        if target_version == TargetPydanticVersion.V2_11:
-            return self._CONFIG_ATTRIBUTES_V2_11
-        return self._CONFIG_ATTRIBUTES_V2
+        pass
 
     def _has_lookaround_pattern(self) -> bool:
         """Check if any field has a regex pattern with lookaround assertions."""
-        lookaround_regex = re.compile(r"\(\?<?[=!]")
-        for field in self.fields:
-            pattern = isinstance(field.constraints, Constraints) and field.constraints.pattern
-            if pattern and lookaround_regex.search(pattern):
-                return True
-            for data_type in field.data_type.all_data_types:
-                pattern = (data_type.kwargs or {}).get("pattern")
-                if pattern and lookaround_regex.search(pattern):
-                    return True
-        return False
+        pass
 
     def _process_validators(self) -> None:
         """Process validator definitions and prepare them for template rendering."""
-        validators = self.extra_template_data.get("validators")
-        if not validators:
-            return
-
-        prepared_validators: list[dict[str, Any]] = []
-        scoped_resolver = ModelResolver(custom_class_name_generator=lambda name: name)
-        for validator in validators:
-            fields = validator.get("fields") or [validator.get("field")]
-            fields = [f for f in fields if f]
-            if not fields:
-                continue
-
-            function_path: str = validator["function"]
-            function_name = function_path.rsplit(".", 1)[-1]
-            mode = validator.get("mode", "after")
-
-            fields_str = ", ".join(f"'{f}'" for f in fields)
-
-            base_method_name = f"{function_name}_validator"
-            method_name = scoped_resolver.add([base_method_name], base_method_name, unique=True, class_name=True).name
-
-            mode_str = f"mode='{mode}'"
-
-            prepared_validators.append({
-                "fields_str": fields_str,
-                "mode_str": mode_str,
-                "method_name": method_name,
-                "function_name": function_name,
-                "mode": mode,
-            })
-
-            self._additional_imports.append(Import.from_full_path(function_path))
-
-        if prepared_validators:
-            self.extra_template_data["prepared_validators"] = prepared_validators  # ty: ignore
-            self._additional_imports.append(IMPORT_FIELD_VALIDATOR)
-            self._additional_imports.append(IMPORT_ANY)
-
-            modes = {v["mode"] for v in prepared_validators}
-            if modes - {"plain"}:
-                self._additional_imports.append(IMPORT_VALIDATION_INFO)
-            if "wrap" in modes:
-                self._additional_imports.append(IMPORT_VALIDATOR_FUNCTION_WRAP_HANDLER)
+        pass
 
     @classmethod
     def create_base_class_model(

@@ -127,16 +127,7 @@ _BUILTIN_CONTAINER_COLLISION_FLAGS: dict[str, str] = {
 
 
 def _get_builtin_names_for_target(target_python_version: PythonVersion) -> frozenset[str]:
-    builtin_names = set(_BUILTIN_NAMES)
-    target_key = target_python_version.version_key
-
-    for introduced_version, names in _BUILTIN_NAMES_INTRODUCED_IN.items():
-        if target_key >= introduced_version.version_key:
-            builtin_names.update(names)
-        else:
-            builtin_names.difference_update(names)
-
-    return frozenset(builtin_names)
+    pass
 
 
 def _is_builtin_type_collision(current_name: str, data_type: DataType) -> bool:
@@ -646,11 +637,7 @@ def sort_base_classes_for_mro(sorted_data_models: SortedDataModels) -> None:
             ancestor_map: dict[str, set[str]] = ancestor_map,
         ) -> int:
             """Sort key: classes that are ancestors of others come later."""
-            if not bc.reference:
-                return 0
-            path = bc.reference.path
-            # Count how many other base classes have this one as an ancestor
-            return sum(1 for other_path in ancestor_map if path in ancestor_map.get(other_path, set()))
+            pass
 
         # Use stable sort to preserve original order for elements with equal keys
         model.base_classes = sorted(base_classes, key=sort_key)
@@ -848,15 +835,12 @@ class Source(BaseModel):
     @classmethod
     def from_path(cls, path: Path, base_path: Path, encoding: str) -> Source:
         """Create a Source from a file path relative to base_path."""
-        return cls(
-            path=path.relative_to(base_path),
-            text=path.read_text(encoding=encoding),
-        )
+        pass
 
     @classmethod
     def from_dict(cls, data: dict[str, YamlValue]) -> Source:
         """Create a Source from a dict."""
-        return cls(path=Path(), raw_data=data)
+        pass
 
 
 class Parser(ABC, Generic[ParserConfigT, SchemaFeaturesT]):
@@ -889,10 +873,7 @@ class Parser(ABC, Generic[ParserConfigT, SchemaFeaturesT]):
         Uses _config_class_name class variable to dynamically import the config class.
         Subclasses should set _config_class_name to their config class name.
         """
-        import importlib  # noqa: PLC0415
-
-        module = importlib.import_module("datamodel_code_generator.config")
-        return getattr(module, cls._config_class_name)
+        pass
 
     @classmethod
     def _create_default_config(cls, options: ParserConfigDict) -> ParserConfigT:  # ty: ignore
@@ -900,20 +881,7 @@ class Parser(ABC, Generic[ParserConfigT, SchemaFeaturesT]):
 
         Uses _get_config_class() to determine which config class to instantiate.
         """
-        from datamodel_code_generator import types as types_module  # noqa: PLC0415
-        from datamodel_code_generator.model import base as model_base  # noqa: PLC0415
-
-        config_class = cls._get_config_class()
-
-        config_class.model_rebuild(
-            _types_namespace={
-                "StrictTypes": types_module.StrictTypes,
-                "DataModel": model_base.DataModel,
-                "DataModelFieldBase": model_base.DataModelFieldBase,
-                "DataTypeManager": types_module.DataTypeManager,
-            }
-        )
-        return config_class.model_validate(options)  # type: ignore[return-value]
+        pass
 
     def __init__(  # noqa: PLR0912, PLR0915
         self,
@@ -1154,12 +1122,7 @@ class Parser(ABC, Generic[ParserConfigT, SchemaFeaturesT]):
         like 'schema', 'model_fields', etc.), and ModelType.CLASS for other model types
         (TypedDict, dataclass, msgspec) which don't have such constraints.
         """
-        if issubclass(
-            self.data_model_type,
-            (pydantic_model_v2.BaseModel,),
-        ):
-            return ModelType.PYDANTIC
-        return ModelType.CLASS
+        pass
 
     @staticmethod
     def _parse_type_mappings(type_mappings: list[str] | None) -> dict[tuple[str, str], str]:
@@ -1171,62 +1134,15 @@ class Parser(ABC, Generic[ParserConfigT, SchemaFeaturesT]):
 
         Returns a dict mapping (type, format) tuples to target type names.
         """
-        if not type_mappings:
-            return {}
-
-        result: dict[tuple[str, str], str] = {}
-        for mapping in type_mappings:
-            if "=" not in mapping:
-                msg = f"Invalid type mapping format: {mapping!r}. Expected 'type+format=target' or 'format=target'."
-                raise ValueError(msg)
-
-            source, target = mapping.split("=", 1)
-            if "+" in source:
-                type_, format_ = source.split("+", 1)
-            else:
-                # Default to "string" type if only format is specified
-                type_ = "string"
-                format_ = source
-
-            result[type_, format_] = target
-
-        return result
+        pass
 
     @property
     def iter_source(self) -> Iterator[Source]:
         """Iterate over all source files to be parsed."""
-        match self.source:
-            case str():
-                yield Source(path=Path(), text=self.source)
-            case dict():
-                yield Source.from_dict(self.source)
-            case Path() as path:  # pragma: no cover
-                if path.is_dir():
-                    for p in sorted(path.rglob("*"), key=lambda p: p.name):
-                        if p.is_file():
-                            yield Source.from_path(p, self.base_path, self.encoding)
-                else:
-                    yield Source.from_path(path, self.base_path, self.encoding)
-            case list() as paths:  # pragma: no cover
-                for path in paths:
-                    yield Source.from_path(path, self.base_path, self.encoding)
-            case _:
-                yield Source(
-                    path=Path(self.source.path),
-                    text=self.remote_text_cache.get_or_put(
-                        self.source.geturl(), default_factory=self._get_text_from_url
-                    ),
-                )
+        pass
 
     def _append_additional_imports(self, additional_imports: list[str] | None) -> None:
-        if additional_imports is None:
-            additional_imports = []
-
-        for additional_import_string in additional_imports:
-            if additional_import_string is None:  # pragma: no cover
-                continue
-            new_import = Import.from_full_path(additional_import_string)
-            self.imports.append(new_import)
+        pass
 
     def _resolve_base_class(
         self, class_name: str, custom_base_path: str | list[str] | None = None
@@ -2741,9 +2657,7 @@ class Parser(ABC, Generic[ParserConfigT, SchemaFeaturesT]):
             names.add(name.split(".")[0])
 
         def collect_data_type_names(data_type: DataType) -> None:
-            add(data_type.alias or data_type.type)
-            if data_type.reference:
-                add(data_type.reference.short_name)
+            pass
 
         for model in models:
             add(model.class_name)
@@ -3126,8 +3040,7 @@ class Parser(ABC, Generic[ParserConfigT, SchemaFeaturesT]):
             return tuple(data_model.module_path)
 
         def sort_key(data_model: DataModel) -> tuple[int, ModulePath]:
-            key = module_key(data_model)
-            return (len(key), key)
+            pass
 
         grouped_models = groupby(
             sorted(sorted_data_models.values(), key=sort_key, reverse=True),

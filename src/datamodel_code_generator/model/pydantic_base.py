@@ -73,12 +73,12 @@ class DataModelField(DataModelFieldBase):
     @property
     def has_default_factory_in_field(self) -> bool:
         """Check if this field has a default_factory in Field() including computed ones."""
-        return "default_factory" in self.extras or self.__dict__.get("_computed_default_factory") is not None
+        pass
 
     @property
     def method(self) -> str | None:
         """Get the validation method name."""
-        return self.validator
+        pass
 
     @property
     def validator(self) -> str | None:
@@ -106,23 +106,7 @@ class DataModelField(DataModelFieldBase):
         return result
 
     def _get_strict_field_constraint_value(self, constraint: str, value: Any) -> Any:
-        if value is None or constraint not in self._COMPARE_EXPRESSIONS:
-            return value
-
-        is_float_type = any(
-            data_type.type == "float"
-            or (data_type.strict and data_type.import_ and "Float" in data_type.import_.import_)
-            for data_type in self.data_type.all_data_types
-        )
-        if is_float_type:
-            return float(value)
-        str_value = str(value)
-        if "e" in str_value.lower():  # pragma: no cover
-            # Scientific notation like 1e-08 - keep as float
-            return float(value)
-        if isinstance(value, int) and not isinstance(value, bool):
-            return value
-        return int(value)
+        pass
 
     def _get_default_factory_for_optional_nested_model(self) -> str | None:
         """Get default_factory for optional nested Pydantic model fields.
@@ -130,22 +114,13 @@ class DataModelField(DataModelFieldBase):
         Returns the class name if the field type references a BaseModel,
         otherwise returns None.
         """
-        for data_type in self.data_type.data_types or (self.data_type,):
-            if data_type.is_dict:
-                continue
-            if data_type.reference and isinstance(data_type.reference.source, BaseModelBase):
-                return data_type.alias or data_type.reference.source.class_name
-        return None
+        pass
 
     def _process_data_in_str(self, data: dict[str, Any]) -> None:  # pragma: no cover
-        if self.const:
-            data["const"] = True
-
-        if self.use_frozen_field and self.read_only:
-            data["allow_mutation"] = False
+        pass
 
     def _process_annotated_field_arguments(self, field_arguments: list[str]) -> list[str]:  # noqa: PLR6301  # pragma: no cover
-        return field_arguments
+        pass
 
     def __str__(self) -> str:  # noqa: PLR0912
         """Return Field() call with all constraints and metadata."""
@@ -227,28 +202,22 @@ class DataModelField(DataModelFieldBase):
     @property
     def is_class_var(self) -> bool:
         """Check if this field is a ClassVar."""
-        return self.extras.get("x-is-classvar") is True
+        pass
 
     @property
     def type_hint(self) -> str:
         """Get the type hint including ClassVar if applicable."""
-        if self.is_class_var:
-            return f"ClassVar[{super().type_hint}]"
-        return super().type_hint
+        pass
 
     @property
     def annotated(self) -> str | None:
         """Get the Annotated type hint if use_annotated is enabled."""
-        if not self.use_annotated or not str(self) or self.is_class_var:
-            return None
-        return f"Annotated[{self.type_hint}, {self!s}]"
+        pass
 
     @property
     def imports(self) -> tuple[Import, ...]:
         """Get all required imports including Field if needed."""
-        if self.field:
-            return chain_as_tuple(super().imports, (IMPORT_FIELD,))
-        return super().imports
+        pass
 
 
 class BaseModelBase(DataModel, ABC):
@@ -296,11 +265,4 @@ class BaseModelBase(DataModel, ABC):
     @cached_property
     def template_file_path(self) -> Path:
         """Get the template file path with backward compatibility support."""
-        # This property is for Backward compatibility
-        # Current version supports '{custom_template_dir}/BaseModel.jinja'
-        # But, Future version will support only '{custom_template_dir}/pydantic/BaseModel.jinja'
-        if self._custom_template_dir is not None:
-            custom_template_file_path = self._custom_template_dir / Path(self.TEMPLATE_FILE_PATH).name
-            if cached_path_exists(custom_template_file_path):
-                return custom_template_file_path
-        return super().template_file_path
+        pass

@@ -254,72 +254,22 @@ class JsonSchemaObject(BaseModel):
     @model_validator(mode="before")
     def validate_exclusive_maximum_and_exclusive_minimum(cls, values: Any) -> Any:  # noqa: N805
         """Validate and convert boolean exclusive maximum and minimum to numeric values."""
-        if not isinstance(values, dict):
-            return values
-        exclusive_maximum: float | bool | None = values.get("exclusiveMaximum")
-        exclusive_minimum: float | bool | None = values.get("exclusiveMinimum")
-
-        if exclusive_maximum is True:
-            values["exclusiveMaximum"] = values["maximum"]
-            del values["maximum"]
-        elif exclusive_maximum is False:
-            del values["exclusiveMaximum"]
-        if exclusive_minimum is True:
-            values["exclusiveMinimum"] = values["minimum"]
-            del values["minimum"]
-        elif exclusive_minimum is False:
-            del values["exclusiveMinimum"]
-        return values
+        pass
 
     @field_validator("ref")
     def validate_ref(cls, value: Any) -> Any:  # noqa: N805
         """Validate and normalize $ref values."""
-        if isinstance(value, str) and "#" in value:
-            if value.endswith("#/"):
-                return value[:-1]
-            if "#/" in value or value[0] == "#" or value[-1] == "#":
-                return value
-            return value.replace("#", "#/")
-        return value
+        pass
 
     @field_validator("required", mode="before")
     def validate_required(cls, value: Any) -> Any:  # noqa: N805
         """Validate and normalize required field values."""
-        if value is None:
-            return []
-        if isinstance(value, list):  # pragma: no branch  # noqa: PLR1702
-            # Filter to only include valid strings, excluding invalid objects
-            required_fields: list[str] = []
-            for item in value:
-                if isinstance(item, str):
-                    required_fields.append(item)
-
-                # In some cases, the required field can include "anyOf", "oneOf", or "allOf" as a dict (#2297)
-                elif isinstance(item, dict):  # pragma: no branch
-                    for key, val in item.items():
-                        if isinstance(val, list):  # pragma: no branch
-                            # If 'anyOf' or "oneOf" is present, we won't include it in required fields
-                            if key in {"anyOf", "oneOf"}:
-                                continue
-
-                            if key == "allOf":  # pragma: no branch
-                                # If 'allOf' is present, we include them as required fields
-                                required_fields.extend(sub_item for sub_item in val if isinstance(sub_item, str))
-
-            value = required_fields
-
-        return value
+        pass
 
     @field_validator("type", mode="before")
     def validate_null_type(cls, value: Any) -> Any:  # noqa: N805
         """Validate and convert unquoted null type to string "null"."""
-        # TODO[openapi]: This should be supported only for OpenAPI 3.1+
-        # See: https://github.com/koxudaxi/datamodel-code-generator/issues/2477#issuecomment-3192480591
-        if value is None:
-            value = "null"
-        if isinstance(value, list) and None in value:
-            value = [v if v is not None else "null" for v in value]
-        return value
+        pass
 
     items: Optional[Union[list[JsonSchemaObject], JsonSchemaObject, bool]] = None  # noqa: UP007, UP045
     prefixItems: Optional[list[JsonSchemaObject]] = None  # noqa: N815, UP045
@@ -392,62 +342,47 @@ class JsonSchemaObject(BaseModel):
     @cached_property
     def is_object(self) -> bool:
         """Check if the schema represents an object type."""
-        return self.properties is not None or (
-            self.type == "object" and not self.allOf and not self.oneOf and not self.anyOf and not self.ref
-        )
+        pass
 
     @cached_property
     def is_array(self) -> bool:
         """Check if the schema represents an array type."""
-        return self.items is not None or self.prefixItems is not None or self.type == "array"
+        pass
 
     @cached_property
     def ref_object_name(self) -> str:  # pragma: no cover
         """Extract the object name from the reference path."""
-        return (self.ref or "").rsplit("/", 1)[-1]
+        pass
 
     @field_validator("items", mode="before")
     def validate_items(cls, values: Any) -> Any:  # noqa: N805
         """Validate items field, converting empty dicts to None."""
-        # this condition expects empty dict
-        return values or None
+        pass
 
     @cached_property
     def has_default(self) -> bool:
         """Check if the schema has a default value or default factory."""
-        return "default" in self.model_fields_set or "default_factory" in self.extras
+        pass
 
     @cached_property
     def has_constraint(self) -> bool:
         """Check if the schema has any constraint fields set."""
-        return bool(self.__constraint_fields__ & self.model_fields_set)
+        pass
 
     @cached_property
     def ref_type(self) -> JSONReference | None:
         """Get the reference type (LOCAL, REMOTE, or URL)."""
-        if self.ref:
-            return get_ref_type(self.ref)
-        return None  # pragma: no cover
+        pass
 
     @cached_property
     def type_has_null(self) -> bool:
         """Check if the type list or oneOf/anyOf contains null."""
-        if isinstance(self.type, list) and "null" in self.type:
-            return True
-        for item in self.oneOf + self.anyOf:
-            if item.type == "null":
-                return True
-            if isinstance(item.type, list) and "null" in item.type:
-                return True
-        return False
+        pass
 
     @cached_property
     def has_multiple_types(self) -> bool:
         """Check if the type is a list with multiple non-null types."""
-        if not isinstance(self.type, list):
-            return False
-        non_null_types = [t for t in self.type if t != "null"]
-        return len(non_null_types) > 1
+        pass
 
     @cached_property
     def has_ref_with_schema_keywords(self) -> bool:
@@ -458,15 +393,7 @@ class JsonSchemaObject(BaseModel):
         extension fields (x-*) are also excluded as they are vendor
         extensions and don't affect the core schema structure.
         """
-        if not self.ref:
-            return False
-        other_fields = self.model_fields_set - {"ref"}
-        schema_affecting_fields = other_fields - self.__metadata_only_fields__ - {"extras"}
-        if self.extras:
-            schema_affecting_extras = {k for k in self.extras if k in self.__schema_affecting_extras__}
-            if schema_affecting_extras:
-                schema_affecting_fields |= {"extras"}
-        return bool(schema_affecting_fields)
+        pass
 
     @cached_property
     def is_ref_with_nullable_only(self) -> bool:
@@ -476,16 +403,7 @@ class JsonSchemaObject(BaseModel):
         with nullable: true. In such cases, the reference should be used directly
         with Optional type annotation instead of merging schemas.
         """
-        if not self.ref or self.nullable is not True:
-            return False
-        other_fields = self.model_fields_set - {"ref", "nullable"} - self.__metadata_only_fields__ - {"extras"}
-        if other_fields:
-            return False
-        if self.extras:
-            schema_affecting_extras = {k for k in self.extras if k in self.__schema_affecting_extras__}
-            if schema_affecting_extras:
-                return False
-        return True
+        pass
 
 
 @lru_cache
@@ -727,7 +645,7 @@ class JsonSchemaParser(Parser["JSONSchemaParserConfig", "JsonSchemaFeatures"]):
         Returns all formats for backward compatibility.
         OpenAPI-specific formats will be separated in Strict mode (future).
         """
-        return json_schema_data_formats
+        pass
 
     def _get_type_with_mappings(self, type_: str, format_: str | None = None) -> Types:
         """Get the Types enum for a given type and format, applying custom type mappings.
@@ -754,49 +672,22 @@ class JsonSchemaParser(Parser["JSONSchemaParserConfig", "JsonSchemaFeatures"]):
         the primary path, with fallback to the alternative in Lenient mode.
         OpenAPI subclass uses its own SCHEMA_PATHS (#/components/schemas).
         """
-        # OpenAPI and other subclasses use their own SCHEMA_PATHS
-        if self.SCHEMA_PATHS != ["#/definitions", "#/$defs"]:
-            return [(s, s.lstrip("#/").split("/")) for s in self.SCHEMA_PATHS]
-
-        # JsonSchema: use definitions_key from schema_features
-        primary_key = self.schema_features.definitions_key
-        primary_path = f"#/{primary_key}"
-        fallback_key = "$defs" if primary_key == "definitions" else "definitions"
-        fallback_path = f"#/{fallback_key}"
-
-        # Strict mode: only use version-specific path
-        if self.config.schema_version_mode == VersionMode.Strict:
-            return [(str(primary_path), [str(primary_key)])]
-
-        # Lenient mode (default): check both paths, primary first
-        return [
-            (str(primary_path), [str(primary_key)]),
-            (str(fallback_path), [str(fallback_key)]),
-        ]
+        pass
 
     @cached_property
     def schema_features(self) -> JsonSchemaFeatures:
         """Get schema features based on config or detected version."""
-        from datamodel_code_generator.parser.schema_version import (  # noqa: PLC0415
-            JsonSchemaFeatures,
-            detect_jsonschema_version,
-        )
-
-        config_version = getattr(self.config, "jsonschema_version", None)
-        if config_version is not None and config_version != JsonSchemaVersion.Auto:
-            return JsonSchemaFeatures.from_version(config_version)
-        version = detect_jsonschema_version(self.raw_obj) if self.raw_obj else JsonSchemaVersion.Auto
-        return JsonSchemaFeatures.from_version(version)
+        pass
 
     @property
     def root_id(self) -> str | None:
         """Get the root $id from the model resolver."""
-        return self.model_resolver.root_id
+        pass
 
     @root_id.setter
     def root_id(self, value: str | None) -> None:
         """Set the root $id in the model resolver."""
-        self.model_resolver.set_root_id(value)
+        pass
 
     def should_parse_enum_as_literal(
         self,
@@ -3959,40 +3850,11 @@ class JsonSchemaParser(Parser["JSONSchemaParserConfig", "JsonSchemaFeatures"]):
 
     def _resolve_ref_callback(self, obj: JsonSchemaObject, path: list[str]) -> None:  # noqa: ARG002
         """Resolve $ref in schema object."""
-        if obj.ref:
-            self.resolve_ref(obj.ref)
+        pass
 
     def _add_id_callback(self, obj: JsonSchemaObject, path: list[str]) -> None:  # noqa: PLR0912
         """Add $id to model resolver."""
-        if obj.id:
-            self.model_resolver.add_id(obj.id, path)
-        if obj.items:
-            if isinstance(obj.items, JsonSchemaObject):
-                self.parse_id(obj.items, path)
-            elif isinstance(obj.items, list):
-                for item in obj.items:
-                    self.parse_id(item, path)
-        if obj.prefixItems:
-            for item in obj.prefixItems:
-                self.parse_id(item, path)
-        if isinstance(obj.additionalProperties, JsonSchemaObject):
-            self.parse_id(obj.additionalProperties, path)
-        if isinstance(obj.unevaluatedProperties, JsonSchemaObject):
-            self.parse_id(obj.unevaluatedProperties, path)
-        if obj.patternProperties:
-            for value in obj.patternProperties.values():
-                if isinstance(value, JsonSchemaObject):
-                    self.parse_id(value, path)
-        if obj.propertyNames:
-            self.parse_id(obj.propertyNames, path)
-        for item in obj.anyOf:
-            self.parse_id(item, path)
-        for item in obj.allOf:
-            self.parse_id(item, path)
-        if obj.properties:
-            for property_value in obj.properties.values():
-                if isinstance(property_value, JsonSchemaObject):
-                    self.parse_id(property_value, path)
+        pass
 
     def parse_ref(self, obj: JsonSchemaObject, path: list[str]) -> None:
         """Recursively parse all $ref references in a schema object."""

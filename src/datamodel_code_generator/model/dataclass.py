@@ -139,10 +139,7 @@ class DataModelField(DataModelFieldBase):
     @property
     def imports(self) -> tuple[Import, ...]:
         """Get imports including field() if needed."""
-        field = self.field
-        if field and field.startswith("field("):
-            return chain_as_tuple(super().imports, (IMPORT_FIELD,))
-        return super().imports
+        pass
 
     @property
     def field(self) -> str | None:
@@ -158,12 +155,7 @@ class DataModelField(DataModelFieldBase):
         Returns the class name if the field type references a DataClass,
         otherwise returns None.
         """
-        for data_type in self.data_type.data_types or (self.data_type,):
-            if data_type.is_dict:
-                continue
-            if data_type.reference and isinstance(data_type.reference.source, DataClass):
-                return data_type.alias or data_type.reference.source.class_name
-        return None
+        pass
 
     def __str__(self) -> str:
         """Generate field() call or default value representation."""

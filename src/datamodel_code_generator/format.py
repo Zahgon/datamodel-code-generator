@@ -31,13 +31,7 @@ def _get_black() -> Any:
 
 @lru_cache(maxsize=1)
 def _get_black_mode() -> Any:  # pragma: no cover
-    black = _get_black()
-    try:
-        import black.mode  # noqa: PLC0415
-    except ImportError:
-        return None
-    else:
-        return black.mode
+    pass
 
 
 @lru_cache(maxsize=1)
@@ -77,38 +71,32 @@ class PythonVersion(Enum):
     @cached_property
     def version_key(self) -> tuple[int, int]:
         """Return (major, minor) tuple for version comparison."""
-        major, minor = self.value.split(".")
-        return int(major), int(minor)
+        pass
 
     @cached_property
     def _is_py_310_or_later(self) -> bool:  # pragma: no cover
-        return True  # 3.10+ always true since minimum is PY_310
+        pass
 
     @cached_property
     def _is_py_311_or_later(self) -> bool:  # pragma: no cover
-        return self.value != self.PY_310.value  # ty: ignore
+        pass
 
     @cached_property
     def _is_py_312_or_later(self) -> bool:  # pragma: no cover
-        return self.value not in {self.PY_310.value, self.PY_311.value}  # ty: ignore
+        pass
 
     @cached_property
     def _is_py_313_or_later(self) -> bool:
-        return self.value not in {self.PY_310.value, self.PY_311.value, self.PY_312.value}  # ty: ignore
+        pass
 
     @cached_property
     def _is_py_314_or_later(self) -> bool:
-        return self.value not in {  # ty: ignore
-            self.PY_310.value,  # ty: ignore
-            self.PY_311.value,  # ty: ignore
-            self.PY_312.value,  # ty: ignore
-            self.PY_313.value,  # ty: ignore
-        }
+        pass
 
     @property
     def has_union_operator(self) -> bool:  # pragma: no cover
         """Check if Python version supports the union operator (|)."""
-        return self._is_py_310_or_later
+        pass
 
     @property
     def has_type_alias(self) -> bool:  # pragma: no cover
@@ -117,22 +105,17 @@ class PythonVersion(Enum):
         .. deprecated::
             This property is unused and will be removed in a future version.
         """
-        warn(
-            "has_type_alias is deprecated and will be removed in a future version.",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        return self._is_py_310_or_later
+        pass
 
     @property
     def has_typed_dict_non_required(self) -> bool:
         """Check if Python version supports TypedDict NotRequired."""
-        return self._is_py_311_or_later
+        pass
 
     @property
     def has_typed_dict_read_only(self) -> bool:
         """Check if Python version supports TypedDict ReadOnly (PEP 705)."""
-        return self._is_py_313_or_later
+        pass
 
     @property
     def has_typed_dict_closed(self) -> bool:
@@ -140,27 +123,27 @@ class PythonVersion(Enum):
 
         PEP 728 is targeted for Python 3.15. Until then, typing_extensions is required.
         """
-        return False
+        pass
 
     @property
     def has_kw_only_dataclass(self) -> bool:
         """Check if Python version supports kw_only in dataclasses."""
-        return self._is_py_310_or_later
+        pass
 
     @property
     def has_type_statement(self) -> bool:
         """Check if Python version supports type statements."""
-        return self._is_py_312_or_later
+        pass
 
     @property
     def has_native_deferred_annotations(self) -> bool:
         """Check if Python version has native deferred annotations (Python 3.14+)."""
-        return self._is_py_314_or_later
+        pass
 
     @property
     def has_strenum(self) -> bool:
         """Check if Python version supports StrEnum."""
-        return self._is_py_311_or_later
+        pass
 
 
 PythonVersionMin = PythonVersion.PY_310
@@ -183,12 +166,7 @@ def is_supported_in_black(python_version: PythonVersion) -> bool:  # pragma: no 
 
 def black_find_project_root(sources: Sequence[Path]) -> Path:
     """Find the project root directory for black configuration."""
-    from black import find_project_root as _find_project_root  # noqa: PLC0415
-
-    project_root = _find_project_root(tuple(str(s) for s in sources))
-    if isinstance(project_root, tuple):
-        return project_root[0]
-    return project_root  # pragma: no cover
+    pass
 
 
 class Formatter(Enum):
@@ -332,26 +310,11 @@ class CodeFormatter:
 
     def _load_custom_formatter(self, custom_formatter_import: str) -> CustomCodeFormatter:
         """Load and instantiate a custom formatter from a module path."""
-        import_ = import_module(custom_formatter_import)
-
-        if not hasattr(import_, "CodeFormatter"):
-            msg = f"Custom formatter module `{import_.__name__}` must contains object with name CodeFormatter"
-            raise NameError(msg)
-
-        formatter_class = import_.__getattribute__("CodeFormatter")  # noqa: PLC2801
-
-        if not issubclass(formatter_class, CustomCodeFormatter):
-            msg = f"The custom module {custom_formatter_import} must inherit from `datamodel-code-generator`"
-            raise TypeError(msg)
-
-        return formatter_class(formatter_kwargs=self.custom_formatters_kwargs)
+        pass
 
     def _check_custom_formatters(self, custom_formatters: list[str] | None) -> list[CustomCodeFormatter]:
         """Validate and load all custom formatters."""
-        if custom_formatters is None:
-            return []
-
-        return [self._load_custom_formatter(custom_formatter_import) for custom_formatter_import in custom_formatters]
+        pass
 
     def format_code(
         self,

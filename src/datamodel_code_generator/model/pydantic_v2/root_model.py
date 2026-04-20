@@ -42,4 +42,4 @@ class RootModel(BaseModel):
 
     def _get_config_extra(self) -> Literal["'allow'", "'forbid'"] | None:  # noqa: PLR6301
         # PydanticV2 RootModels cannot have extra fields
-        return None
+        pass

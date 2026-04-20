@@ -28,7 +28,7 @@ class Import:
     @property
     def is_future(self) -> bool:
         """Check if this is a __future__ import."""
-        return self.from_ == "__future__"
+        pass
 
     @classmethod
     @lru_cache
@@ -56,16 +56,11 @@ class Imports(defaultdict[str | None, set[str]]):
 
     def _set_alias(self, from_: str | None, imports: set[str]) -> list[str]:
         """Apply aliases to imports and return sorted list."""
-        return [
-            f"{i} as {self.alias[from_][i]}" if i in self.alias[from_] and i != self.alias[from_][i] else i
-            for i in sorted(imports)
-        ]
+        pass
 
     def create_line(self, from_: str | None, imports: set[str]) -> str:
         """Create a single import line from module and names."""
-        if from_:
-            return f"from {from_} import {', '.join(self._set_alias(from_, imports))}"
-        return "\n".join(f"import {i}" for i in self._set_alias(from_, imports))
+        pass
 
     def dump(self) -> str:
         """Render all imports as a string."""

@@ -71,10 +71,7 @@ class GraphQLParser(Parser["GraphQLParserConfig", "JsonSchemaFeatures"]):
     @cached_property
     def schema_features(self) -> JsonSchemaFeatures:
         """Get schema features for GraphQL (uses default JSON Schema features)."""
-        from datamodel_code_generator.enums import JsonSchemaVersion  # noqa: PLC0415
-        from datamodel_code_generator.parser.schema_version import JsonSchemaFeatures  # noqa: PLC0415
-
-        return JsonSchemaFeatures.from_version(JsonSchemaVersion.Draft202012)
+        pass
 
     # all processed graphql objects
     # mapper from an object name (unique) to an object
@@ -205,15 +202,7 @@ class GraphQLParser(Parser["GraphQLParserConfig", "JsonSchemaFeatures"]):
 
     def parse_scalar(self, scalar_graphql_object: graphql.GraphQLScalarType) -> None:  # ty: ignore
         """Parse a GraphQL scalar type and add it to results."""
-        self.results.append(
-            self.data_model_scalar_type(
-                reference=self.references[scalar_graphql_object.name],
-                fields=[],
-                custom_template_dir=self.custom_template_dir,
-                extra_template_data=self.extra_template_data,
-                description=scalar_graphql_object.description,
-            )
-        )
+        pass
 
     def should_parse_enum_as_literal(self, obj: graphql.GraphQLEnumType) -> bool:
         """Determine if an enum should be parsed as a literal type."""
@@ -453,7 +442,7 @@ class GraphQLParser(Parser["GraphQLParserConfig", "JsonSchemaFeatures"]):
 
     def parse_interface(self, interface_graphql_object: graphql.GraphQLInterfaceType) -> None:  # ty: ignore
         """Parse a GraphQL interface type and add it to results."""
-        self.parse_object_like(interface_graphql_object)
+        pass
 
     def parse_object(self, graphql_object: graphql.GraphQLObjectType) -> None:  # ty: ignore
         """Parse a GraphQL object type and add it to results."""
@@ -461,24 +450,11 @@ class GraphQLParser(Parser["GraphQLParserConfig", "JsonSchemaFeatures"]):
 
     def parse_input_object(self, input_graphql_object: graphql.GraphQLInputObjectType) -> None:  # ty: ignore
         """Parse a GraphQL input object type and add it to results."""
-        self.parse_object_like(input_graphql_object)
+        pass
 
     def parse_union(self, union_object: graphql.GraphQLUnionType) -> None:  # ty: ignore
         """Parse a GraphQL union type and add it to results."""
-        fields = [
-            self.data_model_field_type(name=self.references[type_.name].name, data_type=DataType())
-            for type_ in union_object.types
-        ]
-        data_model_type = self.data_model_union_type(
-            reference=self.references[union_object.name],
-            fields=fields,
-            custom_base_class=self._resolve_base_class(union_object.name),
-            custom_template_dir=self.custom_template_dir,
-            extra_template_data=self.extra_template_data,
-            path=self.current_source_path,
-            description=union_object.description,
-        )
-        self.results.append(data_model_type)
+        pass
 
     def parse_raw(self) -> None:
         """Parse the raw GraphQL schema and generate all data models."""

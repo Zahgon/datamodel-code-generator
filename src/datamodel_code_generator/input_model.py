@@ -142,20 +142,14 @@ def _get_input_model_json_schema_class() -> type:
             error_info: Any,  # noqa: ARG002
         ) -> dict[str, Any]:
             """Catch ALL types that Pydantic can't serialize to JSON Schema."""
-            return {
-                "type": "object",
-                _UNSERIALIZABLE_MARKER: True,
-            }
+            pass
 
         def callable_schema(  # noqa: PLR6301
             self,
             schema: Any,  # noqa: ARG002
         ) -> dict[str, Any]:
             """Handle Callable types - these raise before handle_invalid_for_json_schema."""
-            return {
-                "type": "string",
-                _UNSERIALIZABLE_MARKER: True,
-            }
+            pass
 
     return InputModelJsonSchema
 

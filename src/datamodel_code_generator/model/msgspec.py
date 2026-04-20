@@ -70,7 +70,7 @@ if TYPE_CHECKING:
 
 
 def _has_field_assignment(field: DataModelFieldBase) -> bool:
-    return not (field.required or (field.represented_default == "None" and field.strip_default_none))
+    pass
 
 
 DataModelFieldBaseT = TypeVar("DataModelFieldBaseT", bound=DataModelFieldBase)
@@ -78,31 +78,7 @@ DataModelFieldBaseT = TypeVar("DataModelFieldBaseT", bound=DataModelFieldBase)
 
 def import_extender(cls: type[DataModelFieldBaseT]) -> type[DataModelFieldBaseT]:
     """Extend imports property with msgspec-specific imports."""
-    original_imports: property = cls.imports
-
-    @wraps(original_imports.fget)  # ty: ignore
-    def new_imports(self: DataModelFieldBaseT) -> tuple[Import, ...]:
-        if self.extras.get("is_classvar"):
-            return ()
-        extra_imports = []
-        field = self.field
-        # TODO: Improve field detection
-        if field and field.startswith("field("):
-            extra_imports.append(IMPORT_MSGSPEC_FIELD)
-        if self.field and "lambda: convert" in self.field:
-            extra_imports.append(IMPORT_MSGSPEC_CONVERT)
-        if isinstance(self, DataModelField) and self.needs_meta_import:
-            extra_imports.append(IMPORT_MSGSPEC_META)
-        if not self.required and not self.nullable:
-            extra_imports.append(IMPORT_MSGSPEC_UNSETTYPE)
-            if not self.data_type.use_union_operator:
-                extra_imports.append(IMPORT_UNION)
-            if self.default is None or self.default is UNDEFINED:
-                extra_imports.append(IMPORT_MSGSPEC_UNSET)
-        return chain_as_tuple(original_imports.fget(self), extra_imports)  # ty: ignore
-
-    cls.imports = property(new_imports)  # ty: ignore
-    return cls
+    pass
 
 
 class Struct(DataModel):
@@ -219,30 +195,13 @@ class Constraints(_Constraints):
 @lru_cache
 def get_neither_required_nor_nullable_type(type_: str, use_union_operator: bool) -> str:  # noqa: FBT001
     """Get type hint for fields that are neither required nor nullable, using UnsetType."""
-    type_ = _remove_none_from_union(type_, use_union_operator=use_union_operator)
-    if type_.startswith(OPTIONAL_PREFIX):  # pragma: no cover
-        type_ = type_[len(OPTIONAL_PREFIX) : -1]
-
-    if not type_ or type_ == NONE:
-        return UNSET_TYPE
-    if use_union_operator:
-        return UNION_OPERATOR_DELIMITER.join((type_, UNSET_TYPE))
-    if type_.startswith(UNION_PREFIX):
-        return f"{type_[:-1]}{UNION_DELIMITER}{UNSET_TYPE}]"
-    return f"{UNION_PREFIX}{type_}{UNION_DELIMITER}{UNSET_TYPE}]"
+    pass
 
 
 @lru_cache
 def _add_unset_type(type_: str, use_union_operator: bool) -> str:  # noqa: FBT001
     """Add UnsetType to a type hint without removing None."""
-    if use_union_operator:
-        return f"{type_}{UNION_OPERATOR_DELIMITER}{UNSET_TYPE}"
-    if type_.startswith(UNION_PREFIX):  # pragma: no cover
-        return f"{type_[:-1]}{UNION_DELIMITER}{UNSET_TYPE}]"
-    if type_.startswith(OPTIONAL_PREFIX):  # pragma: no cover
-        inner_type = type_[len(OPTIONAL_PREFIX) : -1]
-        return f"{UNION_PREFIX}{inner_type}{UNION_DELIMITER}{NONE}{UNION_DELIMITER}{UNSET_TYPE}]"
-    return f"{UNION_PREFIX}{type_}{UNION_DELIMITER}{UNSET_TYPE}]"  # pragma: no cover
+    pass
 
 
 @import_extender
@@ -285,12 +244,7 @@ class DataModelField(DataModelFieldBase):
 
     def _get_strict_field_constraint_value(self, constraint: str, value: Any) -> Any:
         """Get constraint value with appropriate numeric type."""
-        if value is None or constraint not in self._COMPARE_EXPRESSIONS:
-            return value
-
-        if any(data_type.type == "float" for data_type in self.data_type.all_data_types):
-            return float(value)
-        return int(value)
+        pass
 
     @property
     def field(self) -> str | None:
@@ -360,42 +314,20 @@ class DataModelField(DataModelFieldBase):
     @property
     def type_hint(self) -> str:
         """Return the type hint, using UnsetType for non-required non-nullable fields."""
-        type_hint = super().type_hint
-        if self._not_required and not self.nullable:
-            if self.data_type.is_optional:
-                return _add_unset_type(type_hint, self.data_type.use_union_operator)
-            return get_neither_required_nor_nullable_type(type_hint, self.data_type.use_union_operator)
-        return type_hint
+        pass
 
     @property
     def _not_required(self) -> bool:
-        return not self.required and isinstance(self.parent, Struct)
+        pass
 
     @property
     def fall_back_to_nullable(self) -> bool:
         """Return whether to fall back to nullable type instead of UnsetType."""
-        return not self._not_required
+        pass
 
     def _get_meta_string(self) -> str | None:
         """Compute Meta(...) string if there are any meta constraints."""
-        data: dict[str, Any] = {k: v for k, v in self.extras.items() if k in self._META_FIELD_KEYS}
-        has_type_constraints = self.data_type.kwargs is not None and len(self.data_type.kwargs) > 0
-        if (
-            self.constraints is not None
-            and not self.self_reference()
-            and not (self.data_type.strict and has_type_constraints)
-        ):
-            data = {
-                **data,
-                **{
-                    k: self._get_strict_field_constraint_value(k, v)
-                    for k, v in self.constraints.model_dump().items()
-                    if k in self._META_FIELD_KEYS
-                },
-            }
-
-        meta_arguments = sorted(f"{k}={v!r}" for k, v in data.items() if v is not None)
-        return f"Meta({', '.join(meta_arguments)})" if meta_arguments else None
+        pass
 
     @property
     def annotated(self) -> str | None:  # noqa: PLR0911
@@ -404,29 +336,7 @@ class DataModelField(DataModelFieldBase):
         For ClassVar fields (discriminator tag_field), ClassVar is required
         regardless of use_annotated setting.
         """
-        if self.extras.get("is_classvar"):  # pragma: no cover
-            meta = self._get_meta_string()
-            if self.use_annotated and meta:
-                return f"ClassVar[Annotated[{self.type_hint}, {meta}]]"
-            return f"ClassVar[{self.type_hint}]"
-
-        if not self.use_annotated:
-            return None
-
-        meta = self._get_meta_string()
-        if not meta:
-            return None
-
-        if self.required:
-            return f"Annotated[{self.type_hint}, {meta}]"
-
-        type_hint = self.data_type.type_hint
-        annotated_type = f"Annotated[{type_hint}, {meta}]"
-        if self.nullable:  # pragma: no cover
-            return annotated_type
-        if self.data_type.is_optional:  # pragma: no cover
-            return _add_unset_type(annotated_type, self.data_type.use_union_operator)
-        return get_neither_required_nor_nullable_type(annotated_type, self.data_type.use_union_operator)
+        pass
 
     @property
     def needs_annotated_import(self) -> bool:
@@ -435,46 +345,16 @@ class DataModelField(DataModelFieldBase):
         ClassVar fields with Meta need Annotated only when use_annotated is True.
         ClassVar fields without Meta don't need Annotated.
         """
-        if not self.annotated:
-            return False
-        if self.extras.get("is_classvar"):  # pragma: no cover
-            return self.use_annotated and self._get_meta_string() is not None
-        return True
+        pass
 
     @property
     def needs_meta_import(self) -> bool:
         """Check if this field requires the Meta import."""
-        return self._get_meta_string() is not None
+        pass
 
     def _get_default_as_struct_model(self) -> str | None:
         """Convert default value to Struct model using msgspec convert."""
-        for data_type in self.data_type.data_types or (self.data_type,):
-            # TODO: Check nested data_types
-            if data_type.is_dict:
-                # TODO: Parse dict model for default
-                continue
-            if data_type.is_list and len(data_type.data_types) == 1:
-                data_type_child = data_type.data_types[0]
-                if (
-                    data_type_child.reference
-                    and (isinstance(data_type_child.reference.source, (Struct, TypeAliasBase)))
-                    and isinstance(self.default, list)
-                ):
-                    return (
-                        f"lambda: {self._PARSE_METHOD}({self.default!r},  "
-                        f"type=list[{data_type_child.alias or data_type_child.reference.source.class_name}])"
-                    )
-            elif data_type.reference and isinstance(data_type.reference.source, Struct):
-                if self.data_type.is_union:
-                    if not isinstance(self.default, (dict, list)):
-                        continue
-                    if isinstance(self.default, dict) and any(dt.is_dict for dt in self.data_type.data_types):
-                        continue
-                return (
-                    f"lambda: {self._PARSE_METHOD}({self.default!r},  "
-                    f"type={data_type.alias or data_type.reference.source.class_name})"
-                )
-        return None
+        pass
 
     def _get_default_factory_for_optional_nested_model(self) -> str | None:
         """Get default_factory for optional nested Struct model fields.
@@ -482,12 +362,7 @@ class DataModelField(DataModelFieldBase):
         Returns the class name if the field type references a Struct,
         otherwise returns None.
         """
-        for data_type in self.data_type.data_types or (self.data_type,):
-            if data_type.is_dict:
-                continue
-            if data_type.reference and isinstance(data_type.reference.source, Struct):
-                return data_type.alias or data_type.reference.source.class_name
-        return None
+        pass
 
 
 class DataTypeManager(_DataTypeManager):

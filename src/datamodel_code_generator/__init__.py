@@ -232,24 +232,7 @@ def snooper_to_methods() -> Callable[..., Any]:
     """Class decorator to add pysnooper tracing to all methods."""
 
     def inner(cls: type[T]) -> type[T]:
-        global _pysnooper_default_state_set  # noqa: PLW0603
-        try:
-            import pysnooper  # noqa: PLC0415
-        except ImportError:
-            return cls
-
-        # Ensure tracing is disabled by default (only enabled via --debug flag)
-        if not _pysnooper_default_state_set:
-            pysnooper.tracer.DISABLED = True
-            _pysnooper_default_state_set = True
-
-        import inspect  # noqa: PLC0415
-
-        methods = inspect.getmembers(cls, predicate=inspect.isfunction)
-        for name, method in methods:
-            snooper_method = pysnooper.snoop(max_variable_length=DEFAULT_MAX_VARIABLE_LENGTH)(method)
-            setattr(cls, name, snooper_method)
-        return cls
+        pass
 
     return inner
 
@@ -365,10 +348,7 @@ class SchemaParseError(Error):
 
     def _format_message(self, message: str) -> str:
         """Format message with schema path context."""
-        if self.path:
-            path_str = "/".join(self.path)
-            return f"Error at schema path '{path_str}': {message}"
-        return message
+        pass
 
 
 class SchemaFetchError(Error):

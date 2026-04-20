@@ -133,7 +133,7 @@ class Exit(IntEnum):
 
 def sig_int_handler(_: int, __: Any) -> None:  # pragma: no cover
     """Handle SIGINT signal gracefully."""
-    sys.exit(Exit.OK)
+    pass
 
 
 signal.signal(signal.SIGINT, sig_int_handler)
@@ -162,15 +162,7 @@ class Config(BaseModel):  # noqa: PLR0904
     )
     def validate_file(cls, value: Any) -> TextIOBase | None:  # noqa: N805
         """Validate and open file path."""
-        if value is None:  # pragma: no cover
-            return value
-
-        path = Path(value)
-        if path.is_file():
-            return cast("TextIOBase", path.expanduser().resolve().open("rt"))
-
-        msg = f"A file was expected but {value} is not a file."  # pragma: no cover
-        raise Error(msg)  # pragma: no cover
+        pass
 
     @field_validator(
         "input",
@@ -181,143 +173,53 @@ class Config(BaseModel):  # noqa: PLR0904
     )
     def validate_path(cls, value: Any) -> Path | None:  # noqa: N805
         """Validate and resolve path."""
-        if value is None or isinstance(value, Path):
-            return value  # pragma: no cover
-        return Path(value).expanduser().resolve()
+        pass
 
     @field_validator("url", mode="before")
     def validate_url(cls, value: Any) -> ParseResult | None:  # noqa: N805
         """Validate and parse URL."""
-        if isinstance(value, str) and is_url(value):  # pragma: no cover
-            return urlparse(value)
-        if value is None:  # pragma: no cover
-            return None
-        msg = f"Unsupported URL scheme. Supported: http, https, file. --input={value}"  # pragma: no cover
-        raise Error(msg)  # pragma: no cover
+        pass
 
     # Pydantic 1.5.1 doesn't support each_item=True correctly
     @field_validator("http_headers", mode="before")
     def validate_http_headers(cls, value: Any) -> list[tuple[str, str]] | None:  # noqa: N805
         """Validate HTTP headers."""
-        if value is None:  # pragma: no cover
-            return None
-
-        def validate_each_item(each_item: str | tuple[str, str]) -> tuple[str, str]:
-            if isinstance(each_item, str):  # pragma: no cover
-                try:
-                    field_name, field_value = each_item.split(":", maxsplit=1)
-                    return field_name, field_value.lstrip()
-                except ValueError as exc:
-                    msg = f"Invalid http header: {each_item!r}"
-                    raise Error(msg) from exc
-            return each_item  # pragma: no cover
-
-        if isinstance(value, list):
-            return [validate_each_item(each_item) for each_item in value]
-        msg = f"Invalid http_headers value: {value!r}"  # pragma: no cover
-        raise Error(msg)  # pragma: no cover
+        pass
 
     @field_validator("http_query_parameters", mode="before")
     def validate_http_query_parameters(cls, value: Any) -> list[tuple[str, str]] | None:  # noqa: N805
         """Validate HTTP query parameters."""
-        if value is None:  # pragma: no cover
-            return None
-
-        def validate_each_item(each_item: str | tuple[str, str]) -> tuple[str, str]:
-            if isinstance(each_item, str):  # pragma: no cover
-                try:
-                    field_name, field_value = each_item.split("=", maxsplit=1)
-                    return field_name, field_value.lstrip()
-                except ValueError as exc:
-                    msg = f"Invalid http query parameter: {each_item!r}"
-                    raise Error(msg) from exc
-            return each_item  # pragma: no cover
-
-        if isinstance(value, list):
-            return [validate_each_item(each_item) for each_item in value]
-        msg = f"Invalid http_query_parameters value: {value!r}"  # pragma: no cover
-        raise Error(msg)  # pragma: no cover
+        pass
 
     @model_validator(mode="before")  # ty: ignore
     def validate_additional_imports(cls, values: dict[str, Any]) -> dict[str, Any]:  # noqa: N805
         """Validate and split additional imports."""
-        additional_imports = values.get("additional_imports")
-        if additional_imports is not None:
-            values["additional_imports"] = additional_imports.split(",")
-        return values
+        pass
 
     @model_validator(mode="before")  # ty: ignore
     def validate_custom_formatters(cls, values: dict[str, Any]) -> dict[str, Any]:  # noqa: N805
         """Validate and split custom formatters."""
-        custom_formatters = values.get("custom_formatters")
-        if custom_formatters is not None:
-            values["custom_formatters"] = custom_formatters.split(",")
-        return values
+        pass
 
     @model_validator(mode="before")  # ty: ignore
     def validate_duplicate_name_suffix(cls, values: dict[str, Any]) -> dict[str, Any]:  # noqa: N805
         """Validate and parse duplicate_name_suffix JSON string."""
-        duplicate_name_suffix = values.get("duplicate_name_suffix")
-        if duplicate_name_suffix is not None and isinstance(duplicate_name_suffix, str):
-            try:
-                values["duplicate_name_suffix"] = json.loads(duplicate_name_suffix)
-            except json.JSONDecodeError as e:
-                msg = f"Invalid JSON for --duplicate-name-suffix: {e}"
-                raise Error(msg) from e
-        return values
+        pass
 
     @model_validator(mode="before")  # ty: ignore
     def validate_naming_strategy_migration(cls, values: dict[str, Any]) -> dict[str, Any]:  # noqa: N805
         """Migrate deprecated --parent-scoped-naming to --naming-strategy."""
-        if values.get("parent_scoped_naming") and not values.get("naming_strategy"):
-            values["naming_strategy"] = NamingStrategy.ParentPrefixed
-            warnings.warn(
-                "--parent-scoped-naming is deprecated. Use --naming-strategy parent-prefixed instead.",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-        return values
+        pass
 
     @model_validator(mode="before")  # ty: ignore
     def validate_class_decorators(cls, values: dict[str, Any]) -> dict[str, Any]:  # noqa: N805
         """Validate and split class decorators, adding @ prefix if missing."""
-        class_decorators = values.get("class_decorators")
-        if class_decorators is not None:
-            decorators = []
-            for raw_decorator in class_decorators.split(","):
-                stripped = raw_decorator.strip()
-                if stripped:
-                    if not stripped.startswith("@"):
-                        stripped = f"@{stripped}"
-                    decorators.append(stripped)
-            values["class_decorators"] = decorators
-        return values
+        pass
 
     @model_validator(mode="before")  # ty: ignore
     def validate_external_ref_mapping(cls, values: dict[str, Any]) -> dict[str, Any]:  # noqa: N805
         """Parse external_ref_mapping from list of KEY=VALUE strings to dict."""
-        raw = values.get("external_ref_mapping")
-        if raw is not None and isinstance(raw, list):
-            mapping: dict[str, str] = {}
-            for item in raw:
-                if not isinstance(item, str) or "=" not in item:
-                    msg = (
-                        f"Invalid --external-ref-mapping format: {item!r}. "
-                        "Expected FILE_PATH=PYTHON_PACKAGE (e.g., '../common/schema.yaml=mypackage.models')"
-                    )
-                    raise Error(msg)
-                file_path, python_package = item.split("=", maxsplit=1)
-                file_path = file_path.strip()
-                python_package = python_package.strip()
-                if not file_path or not python_package:
-                    msg = (
-                        f"Invalid --external-ref-mapping format: {item!r}. "
-                        "Both FILE_PATH and PYTHON_PACKAGE must be non-empty."
-                    )
-                    raise Error(msg)
-                mapping[file_path] = python_package
-            values["external_ref_mapping"] = mapping
-        return values
+        pass
 
     __validate_output_datetime_class_err: ClassVar[str] = (
         '`--output-datetime-class` only allows "datetime" for '
@@ -342,73 +244,44 @@ class Config(BaseModel):  # noqa: PLR0904
     @model_validator(mode="after")  # ty: ignore
     def validate_output_datetime_class(self: Self) -> Self:  # ty: ignore
         """Validate output datetime class compatibility."""
-        datetime_class_type: DatetimeClassType | None = self.output_datetime_class
-        if (
-            datetime_class_type
-            and datetime_class_type is not DatetimeClassType.Datetime
-            and self.output_model_type == DataModelType.DataclassesDataclass
-        ):
-            raise Error(self.__validate_output_datetime_class_err)
-        return self
+        pass
 
     @model_validator(mode="after")  # ty: ignore
     def validate_original_field_name_delimiter(self: Self) -> Self:  # ty: ignore
         """Validate original field name delimiter requires snake case."""
-        if self.original_field_name_delimiter is not None and not self.snake_case_field:
-            raise Error(self.__validate_original_field_name_delimiter_err)
-        return self
+        pass
 
     @model_validator(mode="after")  # ty: ignore
     def validate_custom_file_header(self: Self) -> Self:  # ty: ignore
         """Validate custom file header options are mutually exclusive."""
-        if self.custom_file_header and self.custom_file_header_path:
-            raise Error(self.__validate_custom_file_header_err)
-        return self
+        pass
 
     @model_validator(mode="after")  # ty: ignore
     def validate_keyword_only(self: Self) -> Self:  # ty: ignore
         """Validate keyword-only compatibility with target Python version."""
-        output_model_type: DataModelType = self.output_model_type
-        python_target: PythonVersion = self.target_python_version
-        if (
-            self.keyword_only
-            and output_model_type == DataModelType.DataclassesDataclass
-            and not python_target.has_kw_only_dataclass
-        ):
-            raise Error(self.__validate_keyword_only_err)  # pragma: no cover
-        return self
+        pass
 
     @model_validator(mode="after")  # ty: ignore
     def validate_root(self: Self) -> Self:  # ty: ignore
         """Validate root model configuration."""
-        if self.use_annotated:
-            self.field_constraints = True
-        return self
+        pass
 
     @model_validator(mode="after")  # ty: ignore
     def validate_all_exports_collision_strategy(self: Self) -> Self:  # ty: ignore
         """Validate all_exports_collision_strategy requires recursive scope."""
-        if self.all_exports_collision_strategy is not None and self.all_exports_scope != AllExportsScope.Recursive:
-            raise Error(self.__validate_all_exports_collision_strategy_err)
-        return self
+        pass
 
     @field_validator("input_model", mode="before")
     @classmethod
     def coerce_input_model_to_list(cls, v: str | list[str] | None) -> list[str] | None:  # ty: ignore
         """Convert string input_model to list for backwards compatibility."""
-        if isinstance(v, str):
-            return [v]
-        return v
+        pass
 
     @field_validator("class_name_affix_scope", mode="before")
     @classmethod
     def validate_class_name_affix_scope(cls, v: str | ClassNameAffixScope | None) -> ClassNameAffixScope:  # ty: ignore
         """Convert string to ClassNameAffixScope enum."""
-        if v is None:  # pragma: no cover
-            return ClassNameAffixScope.All
-        if isinstance(v, str):
-            return ClassNameAffixScope(v)
-        return v  # pragma: no cover
+        pass
 
     input: Optional[Union[Path, str]] = None  # noqa: UP007, UP045
     input_model: Optional[list[str]] = None  # noqa: UP045
@@ -1200,25 +1073,13 @@ def main(args: Sequence[str] | None = None) -> Exit:  # noqa: PLR0911, PLR0912, 
                 config.additional_imports = list(config.additional_imports) + additional_imports_from_template_data
 
     def _validate_aliases(data: Any) -> str | None:
-        if not isinstance(data, dict) or not all(
-            isinstance(k, str) and (isinstance(v, str) or (isinstance(v, list) and all(isinstance(i, str) for i in v)))
-            for k, v in data.items()
-        ):
-            return (
-                "must be a JSON mapping with string keys and string or list of strings values "
-                '(e.g. {"from": "to", "field": ["alias1", "alias2"]})'
-            )
-        return None
+        pass
 
     def _validate_string_key_dict(data: Any) -> str | None:
-        if not isinstance(data, dict) or not all(isinstance(k, str) for k in data):
-            return "must be a JSON object with string keys"
-        return None
+        pass
 
     def _validate_string_mapping(data: Any) -> str | None:
-        if not isinstance(data, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in data.items()):
-            return 'must be a JSON string mapping (e.g. {"key": "value", ...})'
-        return None
+        pass
 
     aliases, error = _load_json_config(config.aliases, "alias mapping", _validate_aliases)
     if error:

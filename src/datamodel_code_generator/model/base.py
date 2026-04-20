@@ -73,8 +73,7 @@ GENERIC_BASE_CLASS_NAME: str = "__generic_base_class__"
 
 def _copy_all_model_data(source: dict[str, Any], target: dict[str, Any]) -> None:
     """Copy ALL_MODEL data to target dict, deep copying mutable containers only."""
-    for key, value in source.items():
-        target[key] = deepcopy(value) if isinstance(value, (dict, list, set)) else value
+    pass
 
 
 def repr_set_sorted(value: set[Any]) -> str:
@@ -106,7 +105,7 @@ class ConstraintsBase(_BaseModel):
     @cached_property
     def has_constraints(self) -> bool:
         """Check if any constraint values are set."""
-        return any(v is not None for v in self.model_dump().values())
+        pass
 
     @staticmethod
     def merge_constraints(a: ConstraintsBaseT | None, b: ConstraintsBaseT | None) -> ConstraintsBaseT | None:
@@ -203,60 +202,25 @@ class DataModelFieldBase(_BaseModel):
         Result is cached after first call since parent is stable at render time.
         Uses __dict__ for caching to avoid Pydantic-managed field assignment.
         """
-        if "_self_reference_cache" in self.__dict__:
-            return self.__dict__["_self_reference_cache"]
-        if self.parent is None or not self.parent.reference:  # pragma: no cover
-            self.__dict__["_self_reference_cache"] = False
-            return False
-        result = self.parent.reference.path in {d.reference.path for d in self.data_type.all_data_types if d.reference}
-        self.__dict__["_self_reference_cache"] = result
-        return result
+        pass
 
     @property
     def _use_union_operator(self) -> bool:
         """Get effective use_union_operator considering parent model's forward reference."""
-        if self.parent and self.parent.has_forward_reference:
-            return False
-        return self.data_type.use_union_operator
+        pass
 
     def _build_union_type_hint(self) -> str | None:
         """Build Union[] type hint from data_type.data_types if forward reference requires it."""
-        if not (self._use_union_operator != self.data_type.use_union_operator and self.data_type.is_union):
-            return None
-        parts = [dt.type_hint for dt in self.data_type.data_types if dt.type_hint]
-        if len(parts) > 1:
-            return f"Union[{', '.join(parts)}]"
-        return None  # pragma: no cover
+        pass
 
     def _build_base_union_type_hint(self) -> str | None:  # pragma: no cover
         """Build Union[] base type hint from data_type.data_types if forward reference requires it."""
-        if not (self._use_union_operator != self.data_type.use_union_operator and self.data_type.is_union):
-            return None
-        parts = [dt.base_type_hint for dt in self.data_type.data_types if dt.base_type_hint]
-        if len(parts) > 1:
-            return f"Union[{', '.join(parts)}]"
-        return None
+        pass
 
     @property
     def type_hint(self) -> str:  # noqa: PLR0911
         """Get the type hint string for this field, including nullability."""
-        type_hint = self._build_union_type_hint() or self.data_type.type_hint
-
-        if not type_hint:
-            return NONE
-        if self.has_default_factory or (self.data_type.is_optional and self.data_type.type != ANY):
-            return type_hint
-        if self.nullable is not None:
-            if self.nullable:
-                return get_optional_type(type_hint, self._use_union_operator)
-            return type_hint
-        if self.required:
-            if self.type_has_null:
-                return get_optional_type(type_hint, self._use_union_operator)
-            return type_hint
-        if self.fall_back_to_nullable:
-            return get_optional_type(type_hint, self._use_union_operator)
-        return type_hint
+        pass
 
     @property
     def base_type_hint(self) -> str:
@@ -265,104 +229,27 @@ class DataModelFieldBase(_BaseModel):
         This returns the type without kwargs (e.g., 'str' instead of 'constr(pattern=...)').
         Used in RootModel generics when regex_engine config is needed for lookaround patterns.
         """
-        base_hint = self._build_base_union_type_hint() or self.data_type.base_type_hint
-
-        if not base_hint:  # pragma: no cover
-            return NONE
-
-        needs_optional = (
-            (self.nullable is True)
-            or (self.required and self.type_has_null)
-            or (self.nullable is None and not self.required and self.fall_back_to_nullable)
-        )
-        skip_optional = (
-            self.has_default_factory
-            or (self.data_type.is_optional and self.data_type.type != ANY)
-            or (self.nullable is False)
-        )
-
-        if needs_optional and not skip_optional:  # pragma: no cover
-            return get_optional_type(base_hint, self._use_union_operator)
-        return base_hint
+        pass
 
     @property
     def imports(self) -> tuple[Import, ...]:
         """Get all imports required for this field's type hint."""
-        type_hint = self.type_hint
-        has_union = not self._use_union_operator and UNION_PREFIX in type_hint
-        has_optional = OPTIONAL_PREFIX in type_hint
-        needs_annotated = self.use_annotated and self.needs_annotated_import
-
-        # Fast path: no special typing imports needed
-        if not has_union and not has_optional and not needs_annotated:
-            return tuple(self.data_type.all_imports)
-
-        imports: list[tuple[Import] | Iterator[Import]] = [
-            iter(
-                i
-                for i in self.data_type.all_imports
-                if not ((not has_union and i == IMPORT_UNION) or (not has_optional and i == IMPORT_OPTIONAL))
-            )
-        ]
-
-        if has_union:
-            imports.append((IMPORT_UNION,))
-        if has_optional:
-            imports.append((IMPORT_OPTIONAL,))
-        if needs_annotated:
-            imports.append((IMPORT_ANNOTATED,))
-        return chain_as_tuple(*imports)
+        pass
 
     @property
     def docstring(self) -> str | None:
         """Get the docstring for this field from its description and/or example."""
-        parts = []
-
-        if self.use_field_description:
-            description = self.extras.get("description")
-            if description is not None:
-                parts.append(description)
-        elif self.use_inline_field_description and self.use_field_description_example:
-            description = self.extras.get("description")
-            if description is not None and "\n" in description:
-                parts.append(description)
-
-        if self.use_field_description_example:
-            example = self.extras.get("example")
-            examples = self.extras.get("examples")
-
-            if examples and isinstance(examples, list) and len(examples) > 1:
-                examples_str = "\n".join(f"- {e!r}" for e in examples)
-                parts.append(f"Examples:\n{examples_str}")
-            elif example is not None:
-                parts.append(f"Example: {example!r}")
-            elif examples and isinstance(examples, list) and len(examples) == 1:  # pragma: no branch
-                parts.append(f"Example: {examples[0]!r}")
-
-        if parts:
-            return "\n\n".join(parts)
-
-        if self.use_inline_field_description:
-            description = self.extras.get("description")
-            if description is not None and "\n" in description:
-                return description
-
-        return None
+        pass
 
     @property
     def inline_field_docstring(self) -> str | None:
         """Get the inline docstring for this field if single-line."""
-        if self.use_inline_field_description:
-            description = self.extras.get("description", None)
-            if description is not None and "\n" not in description:
-                escaped = escape_docstring(description)
-                return f'"""{escaped}"""'
-        return None
+        pass
 
     @property
     def unresolved_types(self) -> frozenset[str]:
         """Get the set of unresolved type references."""
-        return self.data_type.unresolved_types
+        pass
 
     @property
     def field(self) -> str | None:
@@ -372,39 +259,37 @@ class DataModelFieldBase(_BaseModel):
     @property
     def method(self) -> str | None:
         """Get the method string for this field, if any."""
-        return None
+        pass
 
     @property
     def represented_default(self) -> str:
         """Get the repr() string of the default value."""
-        if isinstance(self.default, set):
-            return repr_set_sorted(self.default)
-        return repr(self.default)
+        pass
 
     @property
     def annotated(self) -> str | None:
         """Get the Annotated type hint content, if any."""
-        return None
+        pass
 
     @property
     def needs_annotated_import(self) -> bool:
         """Check if this field requires the Annotated import."""
-        return bool(self.annotated)
+        pass
 
     @property
     def needs_meta_import(self) -> bool:  # pragma: no cover
         """Check if this field requires the Meta import (msgspec only)."""
-        return False
+        pass
 
     @property
     def has_default_factory(self) -> bool:
         """Check if this field has a default_factory."""
-        return "default_factory" in self.extras
+        pass
 
     @property
     def fall_back_to_nullable(self) -> bool:
         """Check if optional fields should be nullable by default."""
-        return True
+        pass
 
     def copy_deep(self) -> Self:
         """Create a deep copy of this field to avoid mutating the original."""
@@ -436,24 +321,7 @@ class DataModelFieldBase(_BaseModel):
 @lru_cache(maxsize=16)
 def _get_environment(template_subdir: Path, custom_template_dir: Path | None) -> Environment:
     """Get or create a cached Jinja2 Environment for the given directories."""
-    from jinja2 import ChoiceLoader, Environment, FileSystemLoader, select_autoescape  # noqa: PLC0415
-
-    loaders: list[FileSystemLoader] = []
-
-    if custom_template_dir is not None:
-        custom_dir = custom_template_dir / template_subdir
-        if cached_path_exists(custom_dir):
-            loaders.append(FileSystemLoader(str(custom_dir)))
-
-    loaders.append(FileSystemLoader(str(TEMPLATE_DIR / template_subdir)))
-
-    loader: ChoiceLoader | FileSystemLoader = ChoiceLoader(loaders) if len(loaders) > 1 else loaders[0]
-    env = Environment(
-        loader=loader,
-        autoescape=select_autoescape(["html", "xml"]),
-    )
-    env.filters["escape_docstring"] = escape_docstring
-    return env
+    pass
 
 
 @lru_cache
@@ -467,26 +335,13 @@ def _get_template_with_custom_dir(template_file_path: Path, custom_template_dir:
     This allows users to override individual templates (including included ones)
     while keeping other templates from the default directory.
     """
-    template_subdir = template_file_path.parent
-    environment = _get_environment(template_subdir, custom_template_dir)
-    return environment.get_template(template_file_path.name)
+    pass
 
 
 @lru_cache(maxsize=16)
 def _get_environment_with_absolute_path(absolute_template_dir: Path, builtin_subdir: Path) -> Environment:
     """Get or create a cached Jinja2 Environment for absolute path templates."""
-    from jinja2 import ChoiceLoader, Environment, FileSystemLoader, select_autoescape  # noqa: PLC0415
-
-    loaders: list[FileSystemLoader] = [
-        FileSystemLoader(str(absolute_template_dir)),
-        FileSystemLoader(str(TEMPLATE_DIR / builtin_subdir)),
-    ]
-    env = Environment(
-        loader=ChoiceLoader(loaders),
-        autoescape=select_autoescape(["html", "xml"]),
-    )
-    env.filters["escape_docstring"] = escape_docstring
-    return env
+    pass
 
 
 @lru_cache
@@ -498,14 +353,13 @@ def _get_template_with_absolute_path(absolute_template_path: Path, builtin_subdi
     1. The directory containing the absolute template path
     2. TEMPLATE_DIR/<builtin_subdir>/ (fallback for includes not in custom dir)
     """
-    environment = _get_environment_with_absolute_path(absolute_template_path.parent, builtin_subdir)
-    return environment.get_template(absolute_template_path.name)
+    pass
 
 
 @lru_cache
 def get_template(template_file_path: Path) -> Template:
     """Load and cache a Jinja2 template from the template directory."""
-    return _get_template_with_custom_dir(template_file_path, None)
+    pass
 
 
 def sanitize_module_name(name: str, *, treat_dot_as_module: bool | None) -> str:
@@ -559,7 +413,7 @@ class TemplateBase(ABC):
     @cached_property
     def template(self) -> Template:
         """Get the cached Jinja2 template instance."""
-        return get_template(self.template_file_path)
+        pass
 
     @abstractmethod
     def render(self) -> str:
@@ -679,16 +533,7 @@ class DataModel(TemplateBase, Nullable, ABC):  # noqa: PLR0904
         self._dedup_key_cache: dict[tuple[str | None, bool], tuple[Any, ...]] = {}
 
     def _validate_fields(self, fields: list[DataModelFieldBase]) -> list[DataModelFieldBase]:
-        names: set[str] = set()
-        unique_fields: list[DataModelFieldBase] = []
-        for field in fields:
-            if field.name:
-                if field.name in names:
-                    warn(f"Field name `{field.name}` is duplicated on {self.name}", stacklevel=2)
-                    continue
-                names.add(field.name)
-            unique_fields.append(field)
-        return unique_fields
+        pass
 
     def iter_all_fields(self, visited: set[str] | None = None) -> Iterator[DataModelFieldBase]:
         """Yield all fields including those from base classes (parent fields first)."""
@@ -738,12 +583,7 @@ class DataModel(TemplateBase, Nullable, ABC):  # noqa: PLR0904
 
     def _set_deprecated_decorator(self) -> None:
         """Add a class-level deprecated decorator when schema metadata requires it."""
-        if not self.extra_template_data.get("deprecated"):
-            return
-        if not any(decorator.startswith("@deprecated") for decorator in self.decorators):
-            message = f"{self.class_name} is deprecated."
-            self.decorators = [*self.decorators, f"@deprecated({message!r})"]
-        self._additional_imports.append(Import.from_full_path("typing_extensions.deprecated"))
+        pass
 
     def replace_children_in_models(self, models: list[DataModel], new_ref: Reference) -> None:
         """Replace reference children if their parent model is in models list."""
@@ -776,96 +616,75 @@ class DataModel(TemplateBase, Nullable, ABC):  # noqa: PLR0904
     @cached_property
     def template_file_path(self) -> Path:
         """Get the path to the template file, checking custom directory first."""
-        template_file_path = Path(self.TEMPLATE_FILE_PATH)
-        if self._custom_template_dir is not None:
-            custom_template_file_path = self._custom_template_dir / template_file_path
-            if cached_path_exists(custom_template_file_path):
-                return custom_template_file_path
-        return template_file_path
+        pass
 
     @cached_property
     def template(self) -> Template:
         """Get the Jinja2 template with custom directory support for includes."""
-        resolved_path = self.template_file_path
-        if resolved_path.is_absolute():
-            return _get_template_with_absolute_path(resolved_path, Path(self.TEMPLATE_FILE_PATH).parent)
-        return _get_template_with_custom_dir(Path(self.TEMPLATE_FILE_PATH), self._custom_template_dir)
+        pass
 
     @property
     def imports(self) -> tuple[Import, ...]:
         """Get all imports required by this model and its fields."""
-        return chain_as_tuple(
-            (i for f in self.fields for i in f.imports),
-            self._additional_imports,
-        )
+        pass
 
     @property
     def reference_classes(self) -> frozenset[str]:
         """Get all referenced class paths used by this model."""
-        return frozenset(
-            {r.reference.path for r in self.base_classes if r.reference}
-            | {t for f in self.fields for t in f.unresolved_types}
-        )
+        pass
 
     @property
     def name(self) -> str:
         """Get the full name of this model."""
-        return self.reference.name
+        pass
 
     @property
     def duplicate_name(self) -> str:
         """Get the duplicate name for this model if it exists."""
-        return self.reference.duplicate_name or ""
+        pass
 
     @property
     def base_class(self) -> str:
         """Get the comma-separated string of base class names."""
-        return ", ".join(b.type_hint for b in self.base_classes)
+        pass
 
     @staticmethod
     def _get_class_name(name: str) -> str:
-        if "." in name:
-            return name.rsplit(".", 1)[-1]
-        return name
+        pass
 
     @property
     def class_name(self) -> str:
         """Get the class name without module path."""
-        return self._get_class_name(self.name)
+        pass
 
     @class_name.setter
     def class_name(self, class_name: str) -> None:
-        if "." in self.reference.name:
-            self.reference.name = f"{self.reference.name.rsplit('.', 1)[0]}.{class_name}"
-        else:
-            self.reference.name = class_name
+        pass
 
     @property
     def duplicate_class_name(self) -> str:
         """Get the duplicate class name without module path."""
-        return self._get_class_name(self.duplicate_name)
+        pass
 
     @property
     def module_path(self) -> list[str]:
         """Get the module path components for this model."""
-        return get_module_path(self.name, self.file_path, treat_dot_as_module=self._treat_dot_as_module)
+        pass
 
     @property
     def module_name(self) -> str:
         """Get the full module name for this model."""
-        return get_module_name(self.name, self.file_path, treat_dot_as_module=self._treat_dot_as_module)
+        pass
 
     @property
     def all_data_types(self) -> Iterator[DataType]:
         """Iterate over all data types used in this model."""
-        for field in self.fields:
-            yield from field.data_type.all_data_types
-        yield from self.base_classes
+        pass
 
     @property
     def is_alias(self) -> bool:
         """Whether is a type alias (i.e. not an instance of BaseModel/RootModel)."""
-        return self.IS_ALIAS
+        pass
 
     @classmethod
     def create_base_class_model(
@@ -886,12 +705,12 @@ class DataModel(TemplateBase, Nullable, ABC):  # noqa: PLR0904
     @property
     def nullable(self) -> bool:
         """Check if this model is nullable."""
-        return self._nullable
+        pass
 
     @cached_property
     def path(self) -> str:
         """Get the full reference path for this model."""
-        return self.reference.path
+        pass
 
     def set_reference_path(self, new_path: str) -> None:
         """Set reference path and clear cached path property."""

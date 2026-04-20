@@ -146,23 +146,7 @@ class UnionIntFloat:
     @classmethod
     def validate(cls, v: Any) -> UnionIntFloat:
         """Validate and convert value to UnionIntFloat."""
-        if isinstance(v, UnionIntFloat):  # pragma: no cover
-            return v
-        if not isinstance(v, (int, float)):  # pragma: no cover
-            try:
-                int(v)
-                return cls(v)
-            except (TypeError, ValueError):
-                pass
-            try:
-                float(v)
-                return cls(v)
-            except (TypeError, ValueError):
-                pass
-
-            msg = f"{v} is not int or float"
-            raise TypeError(msg)
-        return cls(v)
+        pass
 
 
 def chain_as_tuple(*iterables: Iterable[T]) -> tuple[T, ...]:
@@ -482,10 +466,7 @@ class DataType(_BaseModel):
     @property
     def unresolved_types(self) -> frozenset[str]:
         """Return set of unresolved type reference paths."""
-        return frozenset(
-            {t.reference.path for data_types in self.data_types for t in data_types.all_data_types if t.reference}
-            | ({self.reference.path} if self.reference else set())
-        )
+        pass
 
     def replace_reference(self, reference: Reference | None) -> None:
         """Replace this DataType's reference with a new one."""
@@ -520,26 +501,17 @@ class DataType(_BaseModel):
     @property
     def module_name(self) -> str | None:
         """Return the module name from the reference source."""
-        if self.reference and isinstance(self.reference.source, Modular):
-            return self.reference.source.module_name
-        return None  # pragma: no cover
+        pass
 
     @property
     def full_name(self) -> str:
         """Return the fully qualified name including module."""
-        module_name = self.module_name
-        if module_name:
-            return f"{module_name}.{self.reference.short_name if self.reference else ''}"
-        return self.reference.short_name if self.reference else ""
+        pass
 
     @property
     def all_data_types(self) -> Iterator[DataType]:
         """Recursively yield all nested DataTypes including self and dict_key."""
-        for data_type in self.data_types:
-            yield from data_type.all_data_types
-        if self.dict_key:
-            yield from self.dict_key.all_data_types
-        yield self
+        pass
 
     def walk(
         self,
@@ -572,66 +544,12 @@ class DataType(_BaseModel):
     @property
     def all_imports(self) -> Iterator[Import]:
         """Recursively yield all imports from nested DataTypes and self."""
-        for data_type in self.data_types:
-            yield from data_type.all_imports
-        yield from self.imports
+        pass
 
     @property
     def imports(self) -> Iterator[Import]:
         """Yield imports required by this DataType."""
-        # Add base import if exists
-        if self.import_:
-            yield self.import_
-
-        imports: tuple[tuple[bool, Import], ...] = (
-            (self.is_optional and not self.use_union_operator, IMPORT_OPTIONAL),
-            (len(self.data_types) > 1 and not self.use_union_operator, IMPORT_UNION),
-            (bool(self.literals) or bool(self.enum_member_literals), IMPORT_LITERAL),
-            (bool(self.discriminator), IMPORT_ANNOTATED),
-        )
-
-        imports = (
-            *imports,
-            (self.is_frozen_set and not self.use_standard_collections, IMPORT_FROZEN_SET),
-            (self.is_mapping and self.use_standard_collections, IMPORT_ABC_MAPPING),
-            (self.is_mapping and not self.use_standard_collections, IMPORT_MAPPING),
-            (self.is_sequence and self.use_standard_collections, IMPORT_ABC_SEQUENCE),
-            (self.is_sequence and not self.use_standard_collections, IMPORT_SEQUENCE),
-        )
-
-        if self.use_generic_container:
-            if self.use_standard_collections:
-                # frozenset is builtin, no import needed for is_set
-                imports = (
-                    *imports,
-                    (self.is_list, IMPORT_ABC_SEQUENCE),
-                    (self.is_dict, IMPORT_ABC_MAPPING),
-                )
-            else:  # pragma: no cover
-                imports = (
-                    *imports,
-                    (self.is_list, IMPORT_SEQUENCE),
-                    (self.is_set, IMPORT_FROZEN_SET),
-                    (self.is_dict, IMPORT_MAPPING),
-                    (self.is_tuple, IMPORT_TUPLE),
-                )
-        elif not self.use_standard_collections:
-            imports = (
-                *imports,
-                (self.is_list, IMPORT_LIST),
-                (self.is_set, IMPORT_SET),
-                (self.is_dict, IMPORT_DICT),
-                (self.is_tuple, IMPORT_TUPLE),
-            )
-
-        # Yield imports based on conditions
-        for field, import_ in imports:
-            if field and import_ is not None and import_ != self.import_:
-                yield import_
-
-        # Propagate imports from any dict_key type
-        if self.dict_key:
-            yield from self.dict_key.imports
+        pass
 
     def __init__(self, **values: Any) -> None:
         """Initialize DataType with validation and reference setup."""
@@ -671,117 +589,17 @@ class DataType(_BaseModel):
         Returns:
             The potentially wrapped type name
         """
-        return type_
+        pass
 
     @property
     def type_hint(self) -> str:  # noqa: PLR0912, PLR0915
         """Generate the Python type hint string for this DataType."""
-        type_: str | None = self.alias or self.type
-        if not type_:
-            if self.is_tuple:
-                tuple_type = STANDARD_TUPLE if self.use_standard_collections else TUPLE
-                inner_types = [item.type_hint or ANY for item in self.data_types]
-                type_ = f"{tuple_type}[{', '.join(inner_types)}]" if inner_types else f"{tuple_type}[()]"
-            elif self.is_union:
-                data_types: list[str] = []
-                for data_type in self.data_types:
-                    data_type_type = data_type.type_hint
-                    if not data_type_type or data_type_type in data_types:
-                        continue
-
-                    if data_type_type == NONE:
-                        self.is_optional = True
-                        continue
-
-                    non_optional_data_type_type = _remove_none_from_union(
-                        data_type_type, use_union_operator=self.use_union_operator
-                    )
-
-                    if non_optional_data_type_type != data_type_type:
-                        self.is_optional = True
-
-                    data_types.append(non_optional_data_type_type)
-                if not data_types:
-                    type_ = ANY
-                    self.import_ = self.import_ or IMPORT_ANY
-                elif len(data_types) == 1:
-                    type_ = data_types[0]
-                elif self.use_union_operator:
-                    type_ = UNION_OPERATOR_DELIMITER.join(data_types)
-                else:
-                    type_ = f"{UNION_PREFIX}{UNION_DELIMITER.join(data_types)}]"
-                if self.discriminator:
-                    type_ = f"Annotated[{type_}, Field(discriminator={self.discriminator!r})]"
-            elif len(self.data_types) == 1:
-                type_ = self.data_types[0].type_hint
-            elif self.enum_member_literals:
-                parts = [f"{enum_class}.{member}" for enum_class, member in self.enum_member_literals]
-                type_ = f"{LITERAL}[{', '.join(parts)}]"
-            elif self.literals:
-                type_ = f"{LITERAL}[{', '.join(repr(literal) for literal in self.literals)}]"
-            elif self.reference:
-                type_ = self.reference.short_name
-                type_ = self._get_wrapped_reference_type_hint(type_)
-            else:
-                # TODO support strict Any
-                type_ = ""
-        if self.reference:
-            source = self.reference.source
-            is_alias = getattr(source, "is_alias", False)
-            if isinstance(source, Nullable) and source.nullable and not is_alias:
-                self.is_optional = True
-        if self.is_frozen_set:
-            set_ = STANDARD_FROZEN_SET if self.use_standard_collections else FROZEN_SET
-            type_ = f"{set_}[{type_}]" if type_ else set_
-        elif self.is_set:
-            if self.use_generic_container:
-                set_ = STANDARD_FROZEN_SET if self.use_standard_collections else FROZEN_SET
-            elif self.use_standard_collections:
-                set_ = STANDARD_SET
-            else:  # pragma: no cover
-                set_ = SET
-            type_ = f"{set_}[{type_}]" if type_ else set_
-        elif self.is_sequence:
-            list_ = SEQUENCE
-            type_ = f"{list_}[{type_}]" if type_ else list_
-        elif self.is_list:
-            if self.use_generic_container:
-                list_ = SEQUENCE
-            elif self.use_standard_collections:
-                list_ = STANDARD_LIST
-            else:
-                list_ = LIST
-            type_ = f"{list_}[{type_}]" if type_ else list_
-        elif self.is_mapping:
-            dict_ = MAPPING
-            if self.dict_key or type_:
-                key = self.dict_key.type_hint if self.dict_key else STR
-                type_ = f"{dict_}[{key}, {type_ or ANY}]"
-            else:  # pragma: no cover
-                type_ = dict_
-        elif self.is_dict:
-            if self.use_generic_container:
-                dict_ = MAPPING
-            elif self.use_standard_collections:
-                dict_ = STANDARD_DICT
-            else:
-                dict_ = DICT
-            if self.dict_key or type_:
-                key = self.dict_key.type_hint if self.dict_key else STR
-                type_ = f"{dict_}[{key}, {type_ or ANY}]"
-            else:  # pragma: no cover
-                type_ = dict_
-        if self.is_optional and type_ != ANY:
-            return get_optional_type(type_, self.use_union_operator)
-        if self.is_func and self.kwargs:
-            kwargs: str = ", ".join(f"{k}={v}" for k, v in self.kwargs.items())
-            return f"{type_}({kwargs})"
-        return type_
+        pass
 
     @property
     def is_union(self) -> bool:
         """Return whether this DataType represents a union of multiple types."""
-        return len(self.data_types) > 1
+        pass
 
     # Mapping from constrained type functions to their base Python types.
     # Only constr is included because it's the only type with a 'pattern' parameter
@@ -804,101 +622,7 @@ class DataType(_BaseModel):
         the RootModel generic cannot use the constrained type because it would be
         evaluated at class definition time before model_config is processed.
         """
-        if self.is_func and self.kwargs:
-            type_: str | None = self.alias or self.type
-            if type_:  # pragma: no branch
-                base_type = self._CONSTRAINED_TYPE_TO_BASE.get(type_)
-                if base_type is None:
-                    # Not a constrained type we convert (e.g., conint, confloat)
-                    # Return the full type_hint with kwargs to avoid returning bare function name
-                    return self.type_hint
-                if self.is_optional and base_type != ANY:  # pragma: no cover
-                    return get_optional_type(base_type, self.use_union_operator)
-                return base_type
-
-        type_: str | None = self.alias or self.type
-        if not type_:
-            if self.is_tuple:  # pragma: no cover
-                tuple_type = STANDARD_TUPLE if self.use_standard_collections else TUPLE
-                inner_types = [item.base_type_hint or ANY for item in self.data_types]
-                type_ = f"{tuple_type}[{', '.join(inner_types)}]" if inner_types else f"{tuple_type}[()]"
-            elif self.is_union:
-                data_types: list[str] = []
-                for data_type in self.data_types:
-                    data_type_type = data_type.base_type_hint
-                    if not data_type_type or data_type_type in data_types:  # pragma: no cover
-                        continue
-
-                    if data_type_type == NONE:
-                        self.is_optional = True
-                        continue
-
-                    non_optional_data_type_type = _remove_none_from_union(
-                        data_type_type, use_union_operator=self.use_union_operator
-                    )
-
-                    if non_optional_data_type_type != data_type_type:  # pragma: no cover
-                        self.is_optional = True
-
-                    data_types.append(non_optional_data_type_type)
-                if not data_types:  # pragma: no cover
-                    type_ = ANY
-                    self.import_ = self.import_ or IMPORT_ANY
-                elif len(data_types) == 1:
-                    type_ = data_types[0]
-                elif self.use_union_operator:
-                    type_ = UNION_OPERATOR_DELIMITER.join(data_types)
-                else:  # pragma: no cover
-                    type_ = f"{UNION_PREFIX}{UNION_DELIMITER.join(data_types)}]"
-            elif len(self.data_types) == 1:
-                type_ = self.data_types[0].base_type_hint
-            elif self.enum_member_literals:  # pragma: no cover
-                parts = [f"{enum_class}.{member}" for enum_class, member in self.enum_member_literals]
-                type_ = f"{LITERAL}[{', '.join(parts)}]"
-            elif self.literals:  # pragma: no cover
-                type_ = f"{LITERAL}[{', '.join(repr(literal) for literal in self.literals)}]"
-            elif self.reference:  # pragma: no cover
-                type_ = self.reference.short_name
-                type_ = self._get_wrapped_reference_type_hint(type_)
-            else:  # pragma: no cover
-                type_ = ""
-        if self.reference:  # pragma: no cover
-            source = self.reference.source
-            is_alias = getattr(source, "is_alias", False)
-            if isinstance(source, Nullable) and source.nullable and not is_alias:
-                self.is_optional = True
-        if self.is_list:
-            if self.use_generic_container:
-                list_ = SEQUENCE
-            elif self.use_standard_collections:
-                list_ = STANDARD_LIST
-            else:  # pragma: no cover
-                list_ = LIST
-            type_ = f"{list_}[{type_}]" if type_ else list_
-        elif self.is_set:  # pragma: no cover
-            if self.use_generic_container:
-                set_ = STANDARD_FROZEN_SET if self.use_standard_collections else FROZEN_SET
-            elif self.use_standard_collections:
-                set_ = STANDARD_SET
-            else:
-                set_ = SET
-            type_ = f"{set_}[{type_}]" if type_ else set_
-        elif self.is_dict:
-            if self.use_generic_container:
-                dict_ = MAPPING
-            elif self.use_standard_collections:
-                dict_ = STANDARD_DICT
-            else:  # pragma: no cover
-                dict_ = DICT
-            if self.dict_key or type_:
-                key = self.dict_key.base_type_hint if self.dict_key else STR
-                type_ = f"{dict_}[{key}, {type_ or ANY}]"
-            else:  # pragma: no cover
-                type_ = dict_
-
-        if self.is_optional and type_ != ANY:
-            return get_optional_type(type_, self.use_union_operator)
-        return type_
+        pass
 
 
 DataTypeT = TypeVar("DataTypeT", bound=DataType)

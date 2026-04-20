@@ -356,7 +356,7 @@ def is_excluded_from_docs(option: str) -> bool:  # pragma: no cover
 
     Deprecated: Use is_manual_doc() instead.
     """
-    return is_manual_doc(option)
+    pass
 
 
 def get_option_meta(option: str) -> CLIOptionMeta | None:  # pragma: no cover

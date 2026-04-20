@@ -48,7 +48,7 @@ class ConfigDict(_BaseModel):
 
     def dict(self, **kwargs: Any) -> dict[str, Any]:  # type: ignore[override]
         """Return dict for templates."""
-        return self.model_dump(**kwargs)
+        pass
 
 
 __all__ = [

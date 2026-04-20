@@ -31,56 +31,13 @@ _YAML_SCIENTIFIC_NOTATION_PATTERN = re.compile(r"^[-+]?[0-9][0-9_]*[eE][-+]?[0-9
 
 
 def _construct_yaml_bool_with_warning(loader: Any, node: Any) -> bool:
-    value = loader.construct_scalar(node)
-    if value in _YAML_DEPRECATED_BOOL_VALUES:  # pragma: no cover
-        warnings.warn(
-            f"YAML bool '{value}' is deprecated. Use lowercase 'true' or 'false' instead. "
-            f"In a future version, only lowercase booleans will be recognized.",
-            DeprecationWarning,
-            stacklevel=6,
-        )
-    return value in {"true", "True", "TRUE"}
+    pass
 
 
 @lru_cache(maxsize=1)
 def get_safe_loader() -> type:
     """Get customized SafeLoader lazily."""
-    try:
-        from yaml import CSafeLoader as _SafeLoader  # noqa: PLC0415
-    except ImportError:  # pragma: no cover
-        from yaml import SafeLoader as _SafeLoader  # noqa: PLC0415
-
-    class CustomSafeLoader(_SafeLoader):  # type: ignore[valid-type,misc]
-        """SafeLoader with YAML 1.2 bool handling and timestamp-as-string."""
-
-        yaml_constructors = _SafeLoader.yaml_constructors.copy()
-        yaml_implicit_resolvers = {  # noqa: RUF012
-            k: v
-            for k, v in (
-                (k, [(tag, pat) for tag, pat in v if tag != "tag:yaml.org,2002:bool"])
-                for k, v in _SafeLoader.yaml_implicit_resolvers.items()
-            )
-            if v
-        }
-
-    CustomSafeLoader.yaml_constructors["tag:yaml.org,2002:timestamp"] = CustomSafeLoader.yaml_constructors[
-        "tag:yaml.org,2002:str"
-    ]
-    for key in ["t", "f", "T", "F"]:
-        CustomSafeLoader.yaml_implicit_resolvers.setdefault(key, []).append((
-            "tag:yaml.org,2002:bool",
-            _YAML_1_2_BOOL_PATTERN,
-        ))
-    CustomSafeLoader.yaml_constructors["tag:yaml.org,2002:bool"] = _construct_yaml_bool_with_warning
-
-    # Add scientific notation without decimal point (e.g., 1e-5) as float
-    for key in ["-", "+", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]:
-        CustomSafeLoader.yaml_implicit_resolvers.setdefault(key, []).append((
-            "tag:yaml.org,2002:float",
-            _YAML_SCIENTIFIC_NOTATION_PATTERN,
-        ))
-
-    return CustomSafeLoader
+    pass
 
 
 YamlBackend = Literal["ryaml", "pyyaml"]
@@ -115,13 +72,7 @@ def get_yaml_parse_errors() -> tuple[type[Exception], ...]:
 @lru_cache(maxsize=1)
 def _get_base_model_class() -> type:
     """Get BaseModel class with strict=False config lazily."""
-    from pydantic import BaseModel as _PydanticBaseModel  # noqa: PLC0415
-    from pydantic import ConfigDict as _ConfigDict  # noqa: PLC0415
-
-    class _BaseModelV2(_PydanticBaseModel):
-        model_config = _ConfigDict(strict=False)
-
-    return _BaseModelV2
+    pass
 
 
 _BaseModel: type | None = None
@@ -148,12 +99,7 @@ def create_module_getattr(
     from importlib import import_module  # noqa: PLC0415
 
     def _getattr(name: str) -> Any:
-        if name in lazy_imports:
-            module_path, attr_name = lazy_imports[name]
-            module = import_module(module_path)
-            return getattr(module, attr_name)
-        msg = f"module {module_name!r} has no attribute {name!r}"
-        raise AttributeError(msg)
+        pass
 
     return _getattr
 

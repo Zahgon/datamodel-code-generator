@@ -41,10 +41,7 @@ escape_characters = str.maketrans({
 
 
 def _is_valid_field_name(field: DataModelFieldBase) -> bool:
-    name = field.original_name or field.name
-    if name is None:  # pragma: no cover
-        return False
-    return name.isidentifier() and not keyword.iskeyword(name)
+    pass
 
 
 class TypedDict(DataModel):
@@ -102,31 +99,17 @@ class TypedDict(DataModel):
         as PEP 728 doesn't allow child TypedDicts to add new fields when
         parent has closed=True.
         """
-        additional_props = self.extra_template_data.get("additionalProperties")
-        additional_props_type = self.extra_template_data.get("additionalPropertiesType")
-        is_base_class = self.extra_template_data.get("is_base_class", False)
-
-        typed_dict_kwargs: dict[str, str] = {}
-
-        if additional_props is False and not is_base_class:
-            typed_dict_kwargs["closed"] = "True"
-        elif additional_props_type and not is_base_class:
-            typed_dict_kwargs["extra_items"] = additional_props_type
-
-        if typed_dict_kwargs:
-            self.extra_template_data["typed_dict_kwargs"] = typed_dict_kwargs
-            kwargs_str = ", ".join(f"{k}={v}" for k, v in typed_dict_kwargs.items())
-            self.extra_template_data["typed_dict_kwargs_suffix"] = f", {kwargs_str}"
+        pass
 
     @property
     def _has_typed_dict_kwargs(self) -> bool:
         """Check if this TypedDict has closed or extra_items kwargs."""
-        return bool(self.extra_template_data.get("typed_dict_kwargs"))
+        pass
 
     @property
     def _use_typeddict_backport(self) -> bool:
         """Check if this TypedDict needs typing_extensions.TypedDict for closed/extra_items."""
-        return bool(self.extra_template_data.get("use_typeddict_backport"))
+        pass
 
     @property
     def base_class(self) -> str:
@@ -134,33 +117,22 @@ class TypedDict(DataModel):
 
         For PEP 728 support, includes closed=True or extra_items=X in the base class.
         """
-        base = super().base_class
-        typed_dict_kwargs = self.extra_template_data.get("typed_dict_kwargs")
-        if typed_dict_kwargs:
-            kwargs_str = ", ".join(f"{k}={v}" for k, v in typed_dict_kwargs.items())
-            return f"{base}, {kwargs_str}"
-        return base
+        pass
 
     @property
     def imports(self) -> tuple[Import, ...]:
         """Get imports, using backport TypedDict when closed/extra_items are used on Python < 3.13."""
-        base_imports = list(super().imports)
-
-        if self._use_typeddict_backport and self._has_typed_dict_kwargs:
-            base_imports = [i for i in base_imports if i != IMPORT_TYPED_DICT]
-            base_imports.append(IMPORT_TYPED_DICT_BACKPORT)
-
-        return tuple(base_imports)
+        pass
 
     @property
     def is_functional_syntax(self) -> bool:
         """Check if TypedDict requires functional syntax."""
-        return any(not _is_valid_field_name(f) for f in self.fields)
+        pass
 
     @property
     def all_fields(self) -> Iterator[DataModelFieldBase]:
         """Iterate over all fields including inherited ones."""
-        yield from self.iter_all_fields()
+        pass
 
     def render(self, *, class_name: str | None = None) -> str:
         """Render TypedDict class with appropriate syntax."""
@@ -200,37 +172,27 @@ class DataModelField(DataModelFieldBase):
     @property
     def type_hint(self) -> str:
         """Get type hint with ReadOnly and/or NotRequired wrapper if needed."""
-        type_hint = super().type_hint
-        # Apply ReadOnly first (inner), then NotRequired (outer)
-        if self._read_only:
-            type_hint = f"{READ_ONLY_PREFIX}{type_hint}]"
-        if self._not_required:
-            type_hint = f"{NOT_REQUIRED_PREFIX}{type_hint}]"
-        return type_hint
+        pass
 
     @property
     def _not_required(self) -> bool:
         """Check if field should be marked as NotRequired."""
-        return not self.required and isinstance(self.parent, TypedDict)
+        pass
 
     @property
     def _read_only(self) -> bool:
         """Check if field should be marked as ReadOnly."""
-        return self.use_frozen_field and self.read_only and isinstance(self.parent, TypedDict)
+        pass
 
     @property
     def fall_back_to_nullable(self) -> bool:
         """Check if field should fall back to nullable."""
-        return not self._not_required
+        pass
 
     @property
     def imports(self) -> tuple[Import, ...]:
         """Get imports including NotRequired and ReadOnly if needed."""
-        return (
-            *super().imports,
-            *(self.DEFAULT_IMPORTS if self._not_required else ()),
-            *(self.DEFAULT_READ_ONLY_IMPORTS if self._read_only else ()),
-        )
+        pass
 
 
 class DataModelFieldReadOnlyBackport(DataModelField):

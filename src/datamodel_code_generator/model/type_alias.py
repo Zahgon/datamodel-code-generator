@@ -27,11 +27,7 @@ class TypeAliasBase(DataModel):
     @property
     def imports(self) -> tuple[Import, ...]:
         """Get imports including Annotated if needed."""
-        imports = super().imports
-        if self.fields and (self.fields[0].annotated or self.fields[0].field):
-            imports = chain_as_tuple(imports, (IMPORT_ANNOTATED,))
-
-        return imports
+        pass
 
 
 class TypeAlias(TypeAliasBase):

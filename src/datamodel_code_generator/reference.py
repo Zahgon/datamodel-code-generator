@@ -103,14 +103,7 @@ class _BaseModel(BaseModel):
             exclude_defaults: bool = False,
             exclude_none: bool = False,
         ) -> dict[str, Any]:
-            return self.model_dump(
-                include=include,  # ty: ignore
-                exclude=set(exclude or ()) | self._exclude_fields,
-                by_alias=by_alias,
-                exclude_unset=exclude_unset,
-                exclude_defaults=exclude_defaults,
-                exclude_none=exclude_none,
-            )
+            pass
 
 
 class Reference(_BaseModel):
@@ -131,14 +124,7 @@ class Reference(_BaseModel):
     @model_validator(mode="before")  # ty: ignore
     def validate_original_name(cls, values: Any) -> Any:  # noqa: N805
         """Assign name to original_name if original_name is empty."""
-        if not isinstance(values, dict):  # pragma: no cover
-            return values
-        original_name = values.get("original_name")
-        if original_name:
-            return values
-
-        values["original_name"] = values.get("name", original_name)
-        return values
+        pass
 
     model_config = ConfigDict(  # ty: ignore
         arbitrary_types_allowed=True,
@@ -149,7 +135,7 @@ class Reference(_BaseModel):
     @property
     def short_name(self) -> str:
         """Return the last component of the dotted name."""
-        return self.name.rsplit(".", 1)[-1]
+        pass
 
     def replace_children_references(self, new_reference: Reference) -> None:
         """Replace all DataType children's reference with new_reference."""
@@ -195,14 +181,7 @@ _BUILTIN_TYPE_ATTRIBUTES_INTRODUCED_IN: dict[PythonVersion, frozenset[str]] = {
 
 def _get_builtin_type_attributes_for_target(target: PythonVersion) -> frozenset[str]:
     """Get builtin type attributes adjusted for the target Python version."""
-    attrs = set(_BUILTIN_TYPE_ATTRIBUTES)
-    target_key = target.version_key
-    for ver, names in _BUILTIN_TYPE_ATTRIBUTES_INTRODUCED_IN.items():
-        if target_key >= ver.version_key:
-            attrs.update(names)
-        else:
-            attrs.difference_update(names)
-    return frozenset(attrs)
+    pass
 
 
 class FieldNameResolver:
@@ -550,20 +529,20 @@ class ModelResolver:  # noqa: PLR0904
     @property
     def current_base_path(self) -> Path | None:
         """Return the current base path for file resolution."""
-        return self._current_base_path
+        pass
 
     def set_current_base_path(self, base_path: Path | None) -> None:
         """Set the current base path for file resolution."""
-        self._current_base_path = base_path
+        pass
 
     @property
     def base_url(self) -> str | None:
         """Return the base URL for reference resolution."""
-        return self._base_url
+        pass
 
     def set_base_url(self, base_url: str | None) -> None:
         """Set the base URL for reference resolution."""
-        self._base_url = base_url
+        pass
 
     @contextmanager
     def current_base_path_context(self, base_path: Path | None) -> Generator[None, None, None]:
@@ -592,11 +571,11 @@ class ModelResolver:  # noqa: PLR0904
     @property
     def current_root(self) -> Sequence[str]:
         """Return the current root path components."""
-        return self._current_root
+        pass
 
     def set_current_root(self, current_root: Sequence[str]) -> None:
         """Set the current root path components."""
-        self._current_root = current_root
+        pass
 
     @contextmanager
     def current_root_context(self, current_root: Sequence[str]) -> Generator[None, None, None]:
@@ -607,25 +586,20 @@ class ModelResolver:  # noqa: PLR0904
     @property
     def root_id(self) -> str | None:
         """Return the root identifier for the current schema."""
-        return self._root_id
+        pass
 
     @property
     def root_id_base_path(self) -> str | None:
         """Return the base path component of the root identifier."""
-        return self._root_id_base_path
+        pass
 
     def set_root_id(self, root_id: str | None) -> None:
         """Set the root identifier and extract its base path."""
-        if root_id and "/" in root_id:
-            self._root_id_base_path = root_id.rsplit("/", 1)[0]
-        else:
-            self._root_id_base_path = None
-
-        self._root_id = root_id
+        pass
 
     def add_id(self, id_: str, path: Sequence[str]) -> None:
         """Register an identifier mapping to a resolved reference path."""
-        self.ids["/".join(self.current_root)][id_] = self.resolve_ref(path)
+        pass
 
     def resolve_ref(self, path: Sequence[str] | str) -> str:  # noqa: PLR0911, PLR0912, PLR0914, PLR0915
         """Resolve a reference path to its canonical form."""
@@ -952,10 +926,7 @@ class ModelResolver:  # noqa: PLR0904
 
     def default_class_name_generator(self, name: str) -> str:
         """Generate a valid class name from a string."""
-        # TODO: create a validate for class name
-        return self.field_name_resolvers[ModelType.CLASS].get_valid_name(
-            name, ignore_snake_case_field=True, upper_camel=True
-        )
+        pass
 
     def _apply_class_name_affix(
         self,

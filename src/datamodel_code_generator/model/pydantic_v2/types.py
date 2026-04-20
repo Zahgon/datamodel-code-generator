@@ -149,13 +149,7 @@ def type_map_factory(
 
 def strict_type_map_factory(data_type: type[DataType]) -> dict[StrictTypes, DataType]:
     """Create a mapping of strict types to Pydantic strict data types."""
-    return {
-        StrictTypes.int: data_type.from_import(IMPORT_STRICT_INT, strict=True),
-        StrictTypes.float: data_type.from_import(IMPORT_STRICT_FLOAT, strict=True),
-        StrictTypes.bytes: data_type.from_import(IMPORT_STRICT_BYTES, strict=True),
-        StrictTypes.bool: data_type.from_import(IMPORT_STRICT_BOOL, strict=True),
-        StrictTypes.str: data_type.from_import(IMPORT_STRICT_STR, strict=True),
-    }
+    pass
 
 
 number_kwargs: set[str] = {
@@ -411,28 +405,15 @@ class PydanticV2DataType(DataType):
     """Pydantic v2-specific DataType with SerializeAsAny support."""
 
     def _should_wrap_with_serialize_as_any(self) -> bool:
-        if not self.use_serialize_as_any:
-            return False
-
-        assert self.reference is not None
-
-        from datamodel_code_generator.model.base import DataModel  # noqa: PLC0415
-
-        return any(isinstance(child, DataModel) and child.fields for child in self.reference.children)
+        pass
 
     def _get_wrapped_reference_type_hint(self, type_: str) -> str:
-        if self._should_wrap_with_serialize_as_any():
-            return f"SerializeAsAny[{type_}]"
-
-        return type_
+        pass
 
     @property
     def imports(self) -> Iterator[Import]:
         """Yield imports including SerializeAsAny when needed."""
-        yield from super().imports
-
-        if "SerializeAsAny" in self.type_hint:
-            yield IMPORT_SERIALIZE_AS_ANY
+        pass
 
 
 class DataTypeManager(_PydanticDataTypeManager):

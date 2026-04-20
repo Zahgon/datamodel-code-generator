@@ -72,51 +72,12 @@ def _dataclass_arguments(value: str) -> DataclassArguments:
 
 def _external_ref_mapping(value: str) -> str:
     """Validate FILE_PATH=PYTHON_PACKAGE mapping format."""
-    if "=" not in value:
-        msg = (
-            f"Invalid --external-ref-mapping format: {value!r}. "
-            "Expected FILE_PATH=PYTHON_PACKAGE (e.g., '../common/schema.yaml=mypackage.models')"
-        )
-        raise ArgumentTypeError(msg)
-    file_path, python_package = value.split("=", maxsplit=1)
-    if not file_path.strip() or not python_package.strip():
-        msg = f"Invalid --external-ref-mapping format: {value!r}. Both FILE_PATH and PYTHON_PACKAGE must be non-empty."
-        raise ArgumentTypeError(msg)
-    return value
+    pass
 
 
 def _json_value_or_file(value: str) -> dict[str, object]:
     """Parse a JSON value or load it from a JSON file path."""
-    path = Path(value).expanduser()
-
-    # In Python<=3.13, long json values would cause `path.is_file()` to raise an OSError exception
-    # because the string is too long to be interpreted as a filename.
-    # This changed in Python>=3.14 since now `path.is_file()` catches OSError and returns `false` instead.
-    # Therefore we are going to catch OSError exception raised in Python<=3.13 to replicate Python>=3.14 behavior.
-    is_file: bool
-    try:
-        is_file = path.is_file()
-    except OSError:
-        is_file = False
-
-    if is_file:
-        try:
-            json_input = path.read_text(encoding=DEFAULT_ENCODING)
-        except (OSError, UnicodeDecodeError) as e:
-            msg = f"Unable to read JSON file {value!r}: {e}"
-            raise ArgumentTypeError(msg) from e
-    else:
-        json_input = value
-
-    try:
-        result = json.loads(json_input)
-    except json.JSONDecodeError as e:
-        msg = f"Invalid JSON: {e}"
-        raise ArgumentTypeError(msg) from e
-    if not isinstance(result, dict):
-        msg = f"Expected a JSON object, got {type(result).__name__}"
-        raise ArgumentTypeError(msg)
-    return result
+    pass
 
 
 class SortingHelpFormatter(RawDescriptionHelpFormatter):
@@ -124,16 +85,15 @@ class SortingHelpFormatter(RawDescriptionHelpFormatter):
 
     def _bold_cyan(self, text: str) -> str:  # noqa: PLR6301
         """Wrap text in ANSI bold cyan escape codes."""
-        return f"\x1b[36;1m{text}\x1b[0m"
+        pass
 
     def add_arguments(self, actions: Iterable[Action]) -> None:
         """Add arguments sorted by option strings."""
-        actions = sorted(actions, key=attrgetter("option_strings"))
-        super().add_arguments(actions)
+        pass
 
     def start_section(self, heading: str | None) -> None:
         """Start a section with optional colored heading."""
-        return super().start_section(heading if namespace.no_color or not heading else self._bold_cyan(heading))
+        pass
 
 
 arg_parser = ArgumentParser(
